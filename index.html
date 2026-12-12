@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>বন্ধু আড্ডা</title>
+<meta name="description" content="বন্ধুদের সাথে চ্যাট আর পোস্ট করার জায়গা">
+<meta name="theme-color" content="#7c3aed">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --grad: linear-gradient(135deg,#7c3aed 0%,#db2777 100%);
+    --violet:#7c3aed; --pink:#db2777; --ink:#1f2430; --muted:#7a8194;
+    --bg:#f4f2fa; --card:#ffffff; --line:#e8e4f5; --radius:18px;
+  }
+  html,body{ height:100%; }
+  body{
+    font-family:"Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:16px; line-height:1.55;
+  }
+  .wrap{ max-width:560px; margin:0 auto; min-height:100dvh; display:flex; flex-direction:column; position:relative; }
+  button{ font-family:inherit; cursor:pointer; border:none; background:none; }
+  input,textarea{ font-family:inherit; font-size:16px; }
+  .hidden{ display:none !important; }
+
+  /* ---------- Setup / Auth screens ---------- */
+  .hero{
+    background:var(--grad); color:#fff; text-align:center;
+    padding:52px 24px 84px; border-radius:0 0 36px 36px;
+  }
+  .hero .logo{
+    width:92px; height:92px; margin:0 auto 14px; background:#fff; border-radius:28px;
+    display:flex; align-items:center; justify-content:center; font-size:52px; font-weight:700;
+    color:var(--violet); box-shadow:0 14px 34px rgba(0,0,0,.22);
+  }
+  .hero h1{ font-size:34px; letter-spacing:.5px; }
+  .hero p{ opacity:.92; margin-top:4px; }
+  .sheet{
+    background:var(--card); margin:-56px 16px 24px; border-radius:24px; padding:22px 20px 26px;
+    box-shadow:0 16px 40px rgba(80,40,160,.14); position:relative;
+  }
+  .sheet h2{ font-size:20px; margin-bottom:10px; }
+  .sheet p{ color:#454b5c; margin-bottom:12px; }
+  .sheet ol{ margin:0 0 14px 20px; color:#454b5c; }
+  .sheet li{ margin-bottom:8px; }
+  .tabs{ display:flex; background:#f0ecfb; border-radius:14px; padding:4px; margin-bottom:18px; }
+  .tabs button{ flex:1; padding:10px; border-radius:11px; font-size:16px; font-weight:600; color:var(--muted); }
+  .tabs button.on{ background:#fff; color:var(--violet); box-shadow:0 3px 10px rgba(80,40,160,.15); }
+  .field{ margin-bottom:14px; }
+  .field label{ display:block; font-size:14px; font-weight:600; color:#454b5c; margin-bottom:6px; }
+  .field input{
+    width:100%; padding:13px 15px; border:2px solid var(--line); border-radius:14px;
+    background:#fbfaff; outline:none; transition:border-color .15s;
+  }
+  .field input:focus{ border-color:var(--violet); background:#fff; }
+  .big-btn{
+    width:100%; padding:14px; border-radius:14px; background:var(--grad); color:#fff;
+    font-size:17px; font-weight:700; box-shadow:0 10px 24px rgba(160,40,140,.30);
+  }
+  .big-btn:active{ transform:scale(.985); }
+  .big-btn:disabled{ opacity:.55; box-shadow:none; }
+  .err{
+    background:#fdeef2; color:#b3123f; border:1px solid #f6c3d2; border-radius:12px;
+    padding:10px 14px; margin-bottom:14px; font-size:15px;
+  }
+  .ok{
+    background:#e9f9ef; color:#0c6b34; border:1px solid #b6e7c8; border-radius:12px;
+    padding:10px 14px; margin-bottom:14px; font-size:15px;
+  }
+
+  /* ---------- App shell ---------- */
+  header.top{
+    background:var(--grad); color:#fff; padding:16px 18px 20px;
+    border-radius:0 0 26px 26px; position:sticky; top:0; z-index:20;
+    display:flex; align-items:center; gap:12px;
+  }
+  header.top .mark{
+    width:42px; height:42px; background:#fff; color:var(--violet); border-radius:13px;
+    display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:700; flex:none;
+  }
+  header.top h1{ font-size:22px; line-height:1.15; }
+  header.top small{ opacity:.9; font-size:13px; }
+  main{ flex:1; padding:16px 14px 96px; }
+  nav.bottom{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:560px; background:#fff; border-top:1px solid var(--line);
+    display:flex; z-index:30; padding-bottom:env(safe-area-inset-bottom);
+    box-shadow:0 -6px 24px rgba(80,40,160,.08);
+  }
+  nav.bottom button{
+    flex:1; padding:9px 0 8px; display:flex; flex-direction:column; align-items:center; gap:1px;
+    color:var(--muted); font-size:13px; font-weight:600;
+  }
+  nav.bottom button .ic{ font-size:22px; line-height:1.15; }
+  nav.bottom button.on{ color:var(--violet); }
+
+  /* ---------- Feed ---------- */
+  .composer{ background:var(--card); border-radius:var(--radius); padding:14px; margin-bottom:16px;
+    box-shadow:0 6px 20px rgba(80,40,160,.07); }
+  .composer .row{ display:flex; gap:10px; align-items:flex-start; }
+  .composer textarea{
+    flex:1; border:none; resize:none; outline:none; padding:9px 4px; min-height:44px;
+    background:transparent;
+  }
+  .composer .send{
+    background:var(--grad); color:#fff; font-weight:700; padding:10px 18px; border-radius:999px;
+    font-size:15px; flex:none; margin-top:2px;
+  }
+  .composer .send:disabled{ opacity:.5; }
+  .post{ background:var(--card); border-radius:var(--radius); padding:16px; margin-bottom:14px;
+    box-shadow:0 6px 20px rgba(80,40,160,.07); }
+  .who{ display:flex; align-items:center; gap:11px; margin-bottom:9px; }
+  .avatar{
+    width:44px; height:44px; border-radius:50%; flex:none; color:#fff; font-weight:700;
+    display:flex; align-items:center; justify-content:center; font-size:19px;
+  }
+  .who .nm{ font-weight:700; font-size:16px; line-height:1.25; }
+  .who .tm{ color:var(--muted); font-size:13px; }
+  .post .txt{ white-space:pre-wrap; word-break:break-word; font-size:16.5px; }
+  .post .acts{ margin-top:12px; padding-top:11px; border-top:1px solid var(--line); display:flex; gap:8px; }
+  .like-btn{
+    display:inline-flex; align-items:center; gap:7px; padding:7px 16px; border-radius:999px;
+    background:#f4f0fd; color:#5b4a8a; font-weight:700; font-size:15px;
+  }
+  .like-btn.liked{ background:#fde7f1; color:var(--pink); }
+  .empty{ text-align:center; color:var(--muted); padding:44px 20px; }
+  .empty .big{ font-size:44px; margin-bottom:8px; }
+
+  /* ---------- Chat list ---------- */
+  .chat-item{
+    background:var(--card); border-radius:var(--radius); padding:14px 16px; margin-bottom:11px;
+    display:flex; align-items:center; gap:13px; width:100%; text-align:left;
+    box-shadow:0 6px 20px rgba(80,40,160,.07);
+  }
+  .chat-item .avatar{ width:50px; height:50px; font-size:21px; }
+  .chat-item .nm{ font-weight:700; font-size:17px; }
+  .chat-item .sub{ color:var(--muted); font-size:13.5px; }
+  .chat-item .chev{ margin-left:auto; color:#c4bce0; font-size:22px; }
+  .group-item{ background:var(--grad); color:#fff; }
+  .group-item .sub{ color:rgba(255,255,255,.88); }
+  .group-item .chev{ color:rgba(255,255,255,.8); }
+  .group-item .avatar{ background:rgba(255,255,255,.25); }
+  .sec-title{ font-size:15px; font-weight:700; color:var(--muted); margin:18px 4px 10px; }
+
+  /* ---------- Chat room ---------- */
+  #roomView{ display:flex; flex-direction:column; height:100dvh; }
+  .room-head{
+    background:var(--grad); color:#fff; padding:12px 14px; display:flex; align-items:center; gap:11px;
+    border-radius:0 0 22px 22px; flex:none;
+  }
+  .room-head .back{ color:#fff; font-size:26px; padding:2px 8px 2px 2px; line-height:1; }
+  .room-head .avatar{ width:42px; height:42px; background:rgba(255,255,255,.25); font-size:18px; }
+  .room-head .nm{ font-weight:700; font-size:17.5px; line-height:1.2; }
+  .room-head .sub{ font-size:12.5px; opacity:.9; }
+  #msgList{ flex:1; overflow-y:auto; padding:16px 14px 10px; display:flex; flex-direction:column; gap:3px; }
+  .msg{ max-width:78%; padding:9px 14px; border-radius:19px; font-size:16px; word-break:break-word;
+    white-space:pre-wrap; position:relative; }
+  .msg.me{ align-self:flex-end; background:var(--grad); color:#fff; border-bottom-right-radius:6px; }
+  .msg.them{ align-self:flex-start; background:#fff; border-bottom-left-radius:6px;
+    box-shadow:0 3px 10px rgba(80,40,160,.08); }
+  .msg .from{ display:block; font-size:12.5px; font-weight:700; color:var(--violet); margin-bottom:2px; }
+  .msg .when{ display:block; font-size:11px; opacity:.75; margin-top:3px; text-align:right; }
+  .msg.them .when{ color:var(--muted); }
+  .composer-bar{
+    flex:none; display:flex; gap:9px; padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    background:#fff; border-top:1px solid var(--line); align-items:flex-end;
+  }
+  .composer-bar textarea{
+    flex:1; border:2px solid var(--line); border-radius:22px; padding:10px 16px; resize:none;
+    outline:none; max-height:110px; background:#fbfaff;
+  }
+  .composer-bar textarea:focus{ border-color:var(--violet); }
+  .composer-bar .send{
+    width:48px; height:48px; border-radius:50%; background:var(--grad); color:#fff;
+    font-size:20px; flex:none; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 18px rgba(160,40,140,.32);
+  }
+  .composer-bar .send:disabled{ opacity:.5; }
+
+  /* ---------- Profile ---------- */
+  .profile-card{ background:var(--card); border-radius:var(--radius); padding:26px 20px; text-align:center;
+    box-shadow:0 6px 20px rgba(80,40,160,.07); margin-bottom:14px; }
+  .profile-card .avatar{ width:84px; height:84px; font-size:38px; margin:0 auto 12px; }
+  .profile-card h2{ font-size:22px; }
+  .profile-card .mail{ color:var(--muted); font-size:14.5px; word-break:break-all; }
+  .info-card{ background:var(--card); border-radius:var(--radius); padding:18px 20px; margin-bottom:14px;
+    box-shadow:0 6px 20px rgba(80,40,160,.07); }
+  .info-card h3{ font-size:16.5px; margin-bottom:8px; }
+  .info-card p,.info-card li{ color:#454b5c; font-size:15px; }
+  .info-card ol{ margin-left:20px; }
+  .info-card li{ margin-bottom:6px; }
+  .logout-btn{
+    width:100%; padding:14px; border-radius:14px; background:#fff; color:#c21847;
+    font-size:16.5px; font-weight:700; border:2px solid #f6c3d2;
+  }
+  .spin{ text-align:center; color:var(--muted); padding:40px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== সেটআপ স্ক্রিন (Firebase কনফিগ বসানো না থাকলে দেখাবে) ===== -->
+  <section id="setupScreen" class="hidden">
+    <div class="hero">
+      <div class="logo">আ</div>
+      <h1>বন্ধু আড্ডা</h1>
+      <p>বন্ধুদের সাথে চ্যাট আর পোস্ট করার জায়গা</p>
+    </div>
+    <div class="sheet">
+      <h2>⚙️ আর একটু বাকি!</h2>
+      <p>ওয়েবসাইটটা তৈরি, কিন্তু এখনো ডাটাবেসের সাথে যুক্ত হয়নি। যুক্ত করতে হলে:</p>
+      <ol>
+        <li>ফ্রি <b>Firebase</b> প্রজেক্ট বানাও</li>
+        <li>সেখান থেকে <b>firebaseConfig</b> কপি করো</li>
+        <li><b>index.html</b> ফাইলে যেখানে <b>AIzaSyCee_L8jgP4x5d2c5HYp8fUs2e0U_RIs3Q</b> লেখা আছে, সেখানে বসাও</li>
+      </ol>
+      <p>সব ধাপ সহজ বাংলায় <b>README.md</b> ফাইলে লেখা আছে। ধাপগুলো শেষ হলেই এই পেজের বদলে লগইন পেজ আসবে। 🎉</p>
+    </div>
+  </section>
+
+  <!-- ===== লগইন / নতুন অ্যাকাউন্ট স্ক্রিন ===== -->
+  <section id="authScreen" class="hidden">
+    <div class="hero">
+      <div class="logo">আ</div>
+      <h1>বন্ধু আড্ডা</h1>
+      <p>বন্ধুদের সাথে চ্যাট আর পোস্ট করার জায়গা</p>
+    </div>
+    <div class="sheet">
+      <div class="tabs">
+        <button id="tabLogin" class="on" type="button">লগইন</button>
+        <button id="tabSignup" type="button">নতুন অ্যাকাউন্ট</button>
+      </div>
+      <div id="authErr" class="err hidden"></div>
+      <div id="authOk" class="ok hidden"></div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">ইমেইল</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="তোমার ইমেইল লেখো" required>
+        </div>
+        <div class="field">
+          <label for="loginPass">পাসওয়ার্ড</label>
+          <input id="loginPass" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড লেখো" required>
+        </div>
+        <button class="big-btn" id="loginBtn" type="submit">লগইন করো</button>
+      </form>
+
+      <form id="signupForm" class="hidden">
+        <div class="field">
+          <label for="suName">তোমার নাম</label>
+          <input id="suName" type="text" autocomplete="name" placeholder="যেমন: সামি" maxlength="40" required>
+        </div>
+        <div class="field">
+          <label for="suEmail">ইমেইল</label>
+          <input id="suEmail" type="email" autocomplete="email" placeholder="তোমার ইমেইল লেখো" required>
+        </div>
+        <div class="field">
+          <label for="suPass">পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)</label>
+          <input id="suPass" type="password" autocomplete="new-password" placeholder="নতুন পাসওয়ার্ড বানাও" required>
+        </div>
+        <button class="big-btn" id="signupBtn" type="submit">অ্যাকাউন্ট খোলো</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== মূল অ্যাপ ===== -->
+  <section id="appScreen" class="hidden">
+    <header class="top">
+      <div class="mark">আ</div>
+      <div>
+        <h1>বন্ধু আড্ডা</h1>
+        <small id="helloLine">স্বাগতম!</small>
+      </div>
+    </header>
+    <main>
+      <!-- হোম / ফিড -->
+      <div id="feedView">
+        <div class="composer">
+          <div class="row">
+            <div class="avatar" id="composerAvatar">আ</div>
+            <textarea id="postText" rows="1" maxlength="1000" placeholder="কী ভাবছো? বন্ধুদের বলো..."></textarea>
+            <button class="send" id="postBtn" type="button">পোস্ট</button>
+          </div>
+        </div>
+        <div id="postList"><div class="spin">পোস্ট লোড হচ্ছে...</div></div>
+      </div>
+
+      <!-- চ্যাট তালিকা -->
+      <div id="chatView" class="hidden">
+        <button class="chat-item group-item" id="groupItem" type="button">
+          <div class="avatar">👥</div>
+          <div>
+            <div class="nm">সবার আড্ডা</div>
+            <div class="sub">সব বন্ধু একসাথে এখানে চ্যাট করে</div>
+          </div>
+          <div class="chev">›</div>
+        </button>
+        <div class="sec-title">বন্ধুরা</div>
+        <div id="friendList"><div class="spin">বন্ধুদের তালিকা লোড হচ্ছে...</div></div>
+      </div>
+
+      <!-- প্রোফাইল -->
+      <div id="profileView" class="hidden">
+        <div class="profile-card">
+          <div class="avatar" id="profileAvatar">আ</div>
+          <h2 id="profileName">—</h2>
+          <div class="mail" id="profileEmail">—</div>
+        </div>
+        <div class="info-card">
+          <h3>📱 ফোনে অ্যাপের মতো ইনস্টল করো</h3>
+          <ol>
+            <li>Chrome ব্রাউজারে এই ওয়েবসাইটটা খোলো</li>
+            <li>উপরে ডানদিকে <b>⋮</b> (তিন ডট) মেনুতে চাপ দাও</li>
+            <li><b>Install app</b> বা <b>Add to Home screen</b> বেছে নাও</li>
+            <li>হোম স্ক্রিনে "আড্ডা" আইকন আসবে — সেখান থেকে অ্যাপের মতো খুলবে!</li>
+          </ol>
+        </div>
+        <div class="info-card">
+          <h3>🔗 বন্ধুদের ডাকো</h3>
+          <p>এই ওয়েবসাইটের লিংকটা বন্ধুদের পাঠিয়ে দাও। তারা লিংক খুলে নতুন অ্যাকাউন্ট খুললেই চ্যাট আর পোস্ট করতে পারবে।</p>
+        </div>
+        <button class="logout-btn" id="logoutBtn" type="button">লগআউট</button>
+      </div>
+    </main>
+    <nav class="bottom">
+      <button id="navFeed" class="on" type="button"><span class="ic">🏠</span>হোম</button>
+      <button id="navChat" type="button"><span class="ic">💬</span>চ্যাট</button>
+      <button id="navProfile" type="button"><span class="ic">👤</span>প্রোফাইল</button>
+    </nav>
+  </section>
+
+  <!-- ===== চ্যাট রুম ===== -->
+  <section id="roomView" class="hidden">
+    <div class="room-head">
+      <button class="back" id="roomBack" type="button" aria-label="ফিরে যাও">‹</button>
+      <div class="avatar" id="roomAvatar">আ</div>
+      <div>
+        <div class="nm" id="roomName">—</div>
+        <div class="sub" id="roomSub">চ্যাট</div>
+      </div>
+    </div>
+    <div id="msgList"></div>
+    <div class="composer-bar">
+      <textarea id="msgText" rows="1" maxlength="1000" placeholder="মেসেজ লেখো..."></textarea>
+      <button class="send" id="msgSend" type="button" aria-label="পাঠাও">➤</button>
+    </div>
+  </section>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+"use strict";
+/* ================================================================
+   🔧 সামি, এখানে তোমার Firebase কনফিগ বসাও!
+   ---------------------------------------------------------------
+   Firebase ওয়েবসাইট থেকে কপি করা firebaseConfig-এর মানগুলো
+   নিচের YOUR_... লেখাগুলোর জায়গায় বসিয়ে দাও।
+   ধাপে ধাপে নির্দেশ README.md ফাইলে আছে।
+
+   Firestore Security Rules (Firebase-এ Rules ট্যাবে বসাতে হবে):
+   rules_version = '2';
+   service cloud.firestore {
+     match /databases/{database}/documents {
+       match /{document=**} {
+         allow read, write: if request.auth != null;
+       }
+     }
+   }
+   ================================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyCee_L8jgP4x5d2c5HYp8fUs2e0U_RIs3Q",
+  authDomain: "bondhu-adda-fa934.firebaseapp.com",
+  projectId: "bondhu-adda-fa934",
+  storageBucket: "bondhu-adda-fa934.firebasestorage.app",
+  messagingSenderId: "619997455271",
+  appId: "1:619997455271:web:76fbf5e7862a7bd5d1cc82"
+};
+/* ================= কনফিগ শেষ — এর নিচে কিছু বদলাতে হবে না ================= */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s)
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+  .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+const bnNum = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+
+const AVATAR_COLORS = ["#7c3aed","#db2777","#0ea5a4","#f59e0b","#3b82f6","#ef4444","#10b981","#8b5cf6","#ec4899","#06b6d4"];
+function colorFor(name){
+  let h = 0; const s = String(name || "?");
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function firstLetter(name){
+  const s = String(name || "?").trim();
+  return s ? [...s][0] : "?";
+}
+function setAvatar(el, name){
+  el.textContent = firstLetter(name);
+  el.style.background = colorFor(name);
+}
+function relTime(ts){
+  if (!ts) return "এখনই";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  const sec = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (sec < 60) return "এখনই";
+  const min = Math.floor(sec / 60);
+  if (min < 60) return bnNum(min) + " মিনিট আগে";
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return bnNum(hr) + " ঘণ্টা আগে";
+  const day = Math.floor(hr / 24);
+  if (day < 7) return bnNum(day) + " দিন আগে";
+  return bnNum(d.getDate()) + "/" + bnNum(d.getMonth() + 1) + "/" + bnNum(d.getFullYear());
+}
+function clockTime(ts){
+  if (!ts) return "";
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  let h = d.getHours(); const m = d.getMinutes();
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12; if (h === 0) h = 12;
+  return bnNum(h) + ":" + bnNum(String(m).padStart(2, "0")) + " " + ap;
+}
+function authErrorBn(code){
+  const map = {
+    "auth/invalid-email": "ইমেইলটা ঠিকমতো লেখা হয়নি। আবার দেখে লেখো।",
+    "auth/user-not-found": "এই ইমেইলে কোনো অ্যাকাউন্ট নেই। আগে নতুন অ্যাকাউন্ট খোলো।",
+    "auth/wrong-password": "পাসওয়ার্ড ভুল হয়েছে। আবার চেষ্টা করো।",
+    "auth/invalid-credential": "ইমেইল বা পাসওয়ার্ড ভুল হয়েছে। আবার দেখে লেখো।",
+    "auth/email-already-in-use": "এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন করো।",
+    "auth/weak-password": "পাসওয়ার্ডটা ছোট হয়ে গেছে। কমপক্ষে ৬ অক্ষর দাও।",
+    "auth/network-request-failed": "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। নেট চালু করে আবার চেষ্টা করো।",
+    "auth/too-many-requests": "অনেকবার চেষ্টা হয়েছে। একটু পরে আবার চেষ্টা করো।",
+    "auth/operation-not-allowed": "লগইন এখনো চালু হয়নি। Firebase-এ Email/Password চালু করতে হবে (README দেখো)।"
+  };
+  return map[code] || "একটা সমস্যা হয়েছে। আবার চেষ্টা করো।";
+}
+
+/* ---------- সেটআপ হয়েছে কিনা দেখো ---------- */
+const configReady = firebaseConfig.apiKey && firebaseConfig.apiKey.indexOf("YOUR_") !== 0;
+if (!configReady) {
+  $("setupScreen").classList.remove("hidden");
+} else {
+  firebase.initializeApp(firebaseConfig);
+  startApp();
+}
+
+function startApp(){
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  let me = null;          // firebase user
+  let myProfile = null;   // {name, email}
+  let unsubs = [];        // realtime listener বন্ধ করার জন্য
+  let roomUnsub = null;
+  let currentRoom = null; // {id, name, group}
+
+  /* ---------- ট্যাব বদলানো (লগইন/সাইনআপ) ---------- */
+  function showAuthTab(login){
+    $("tabLogin").classList.toggle("on", login);
+    $("tabSignup").classList.toggle("on", !login);
+    $("loginForm").classList.toggle("hidden", !login);
+    $("signupForm").classList.toggle("hidden", login);
+    $("authErr").classList.add("hidden");
+    $("authOk").classList.add("hidden");
+  }
+  $("tabLogin").addEventListener("click", () => showAuthTab(true));
+  $("tabSignup").addEventListener("click", () => showAuthTab(false));
+
+  function authFail(err){
+    const box = $("authErr");
+    box.textContent = authErrorBn(err && err.code);
+    box.classList.remove("hidden");
+    $("authOk").classList.add("hidden");
+  }
+
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = $("loginBtn"); btn.disabled = true; btn.textContent = "অপেক্ষা করো...";
+    try {
+      await auth.signInWithEmailAndPassword($("loginEmail").value.trim(), $("loginPass").value);
+    } catch (err) { authFail(err); }
+    btn.disabled = false; btn.textContent = "লগইন করো";
+  });
+
+  $("signupForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("suName").value.trim();
+    const email = $("suEmail").value.trim();
+    const pass = $("suPass").value;
+    if (!name) { authFail({code:""}); $("authErr").textContent = "তোমার নামটা লেখো।"; return; }
+    if (pass.length < 6) { authFail({code:"auth/weak-password"}); return; }
+    const btn = $("signupBtn"); btn.disabled = true; btn.textContent = "অপেক্ষা করো...";
+    try {
+      const cred = await auth.createUserWithEmailAndPassword(email, pass);
+      await db.collection("users").doc(cred.user.uid).set({
+        name: name,
+        email: email,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (err) { authFail(err); }
+    btn.disabled = false; btn.textContent = "অ্যাকাউন্ট খোলো";
+  });
+
+  $("logoutBtn").addEventListener("click", () => auth.signOut());
+
+  /* ---------- লগইন অবস্থা অনুযায়ী স্ক্রিন ---------- */
+  auth.onAuthStateChanged(async user => {
+    unsubs.forEach(u => { try { u(); } catch(e){} });
+    unsubs = [];
+    if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+    currentRoom = null;
+    me = user;
+    if (!user) {
+      myProfile = null;
+      $("appScreen").classList.add("hidden");
+      $("roomView").classList.add("hidden");
+      $("authScreen").classList.remove("hidden");
+      return;
+    }
+    $("authScreen").classList.add("hidden");
+    $("roomView").classList.add("hidden");
+    $("appScreen").classList.remove("hidden");
+    showView("feed");
+
+    // নিজের প্রোফাইল আনো (না থাকলে বানিয়ে নাও)
+    try {
+      const snap = await db.collection("users").doc(user.uid).get();
+      if (snap.exists) {
+        myProfile = snap.data();
+      } else {
+        myProfile = { name: (user.email || "বন্ধু").split("@")[0], email: user.email || "" };
+        await db.collection("users").doc(user.uid).set({
+          name: myProfile.name, email: myProfile.email,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    } catch (e) {
+      myProfile = { name: (user.email || "বন্ধু").split("@")[0], email: user.email || "" };
+    }
+    $("helloLine").textContent = "হ্যালো, " + myProfile.name + "!";
+    setAvatar($("composerAvatar"), myProfile.name);
+    setAvatar($("profileAvatar"), myProfile.name);
+    $("profileName").textContent = myProfile.name;
+    $("profileEmail").textContent = myProfile.email;
+
+    listenPosts();
+    listenFriends();
+  });
+
+  /* ---------- নিচের ট্যাব ---------- */
+  function showView(v){
+    $("feedView").classList.toggle("hidden", v !== "feed");
+    $("chatView").classList.toggle("hidden", v !== "chat");
+    $("profileView").classList.toggle("hidden", v !== "profile");
+    $("navFeed").classList.toggle("on", v === "feed");
+    $("navChat").classList.toggle("on", v === "chat");
+    $("navProfile").classList.toggle("on", v === "profile");
+    window.scrollTo(0, 0);
+  }
+  $("navFeed").addEventListener("click", () => showView("feed"));
+  $("navChat").addEventListener("click", () => showView("chat"));
+  $("navProfile").addEventListener("click", () => showView("profile"));
+
+  /* ---------- ফিড / পোস্ট ---------- */
+  const postText = $("postText");
+  postText.addEventListener("input", () => {
+    postText.style.height = "auto";
+    postText.style.height = Math.min(postText.scrollHeight, 140) + "px";
+  });
+  $("postBtn").addEventListener("click", async () => {
+    const text = postText.value.trim();
+    if (!text || !me) return;
+    const btn = $("postBtn"); btn.disabled = true;
+    try {
+      await db.collection("posts").add({
+        text: text,
+        authorId: me.uid,
+        authorName: myProfile.name,
+        likes: [],
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      postText.value = "";
+      postText.style.height = "auto";
+    } catch (e) {
+      alert("পোস্ট করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।");
+    }
+    btn.disabled = false;
+  });
+
+  function listenPosts(){
+    const q = db.collection("posts").orderBy("ts", "desc").limit(50);
+    unsubs.push(q.onSnapshot(snap => {
+      const list = $("postList");
+      if (snap.empty) {
+        list.innerHTML = '<div class="empty"><div class="big">🌱</div>এখনো কোনো পোস্ট নেই।<br>প্রথম পোস্টটা তুমিই করো!</div>';
+        return;
+      }
+      let html = "";
+      snap.forEach(doc => {
+        const p = doc.data();
+        const likes = Array.isArray(p.likes) ? p.likes : [];
+        const liked = me && likes.indexOf(me.uid) !== -1;
+        html +=
+          '<article class="post">' +
+            '<div class="who">' +
+              '<div class="avatar" style="background:' + colorFor(p.authorName) + '">' + esc(firstLetter(p.authorName)) + '</div>' +
+              '<div><div class="nm">' + esc(p.authorName) + '</div>' +
+              '<div class="tm">' + esc(relTime(p.ts)) + '</div></div>' +
+            '</div>' +
+            '<div class="txt">' + esc(p.text) + '</div>' +
+            '<div class="acts">' +
+              '<button class="like-btn' + (liked ? " liked" : "") + '" data-like="' + doc.id + '" type="button">' +
+                (liked ? "❤️" : "🤍") + " " + bnNum(likes.length) +
+              '</button>' +
+            '</div>' +
+          '</article>';
+      });
+      list.innerHTML = html;
+      list.querySelectorAll("[data-like]").forEach(btn => {
+        btn.addEventListener("click", () => toggleLike(btn.getAttribute("data-like")));
+      });
+    }, () => {
+      $("postList").innerHTML = '<div class="empty"><div class="big">😕</div>পোস্ট আনা যায়নি।<br>ইন্টারনেট সংযোগ দেখো।</div>';
+    }));
+  }
+
+  async function toggleLike(postId){
+    if (!me) return;
+    const ref = db.collection("posts").doc(postId);
+    try {
+      const snap = await ref.get();
+      if (!snap.exists) return;
+      const likes = Array.isArray(snap.data().likes) ? snap.data().likes : [];
+      const FV = firebase.firestore.FieldValue;
+      if (likes.indexOf(me.uid) !== -1) {
+        await ref.update({ likes: FV.arrayRemove(me.uid) });
+      } else {
+        await ref.update({ likes: FV.arrayUnion(me.uid) });
+      }
+    } catch (e) { /* চুপচাপ থাকো, আবার চেষ্টা করা যাবে */ }
+  }
+
+  /* ---------- বন্ধুদের তালিকা ---------- */
+  function listenFriends(){
+    unsubs.push(db.collection("users").onSnapshot(snap => {
+      const list = $("friendList");
+      const friends = [];
+      snap.forEach(doc => {
+        if (me && doc.id !== me.uid) friends.push({ uid: doc.id, name: doc.data().name || "বন্ধু" });
+      });
+      friends.sort((a, b) => a.name.localeCompare(b.name, "bn"));
+      if (!friends.length) {
+        list.innerHTML = '<div class="empty"><div class="big">👋</div>এখনো কোনো বন্ধু যোগ দেয়নি।<br>ওয়েবসাইটের লিংকটা বন্ধুদের পাঠিয়ে দাও!</div>';
+        return;
+      }
+      list.innerHTML = "";
+      friends.forEach(f => {
+        const btn = document.createElement("button");
+        btn.className = "chat-item";
+        btn.type = "button";
+        btn.innerHTML =
+          '<div class="avatar" style="background:' + colorFor(f.name) + '">' + esc(firstLetter(f.name)) + '</div>' +
+          '<div><div class="nm">' + esc(f.name) + '</div>' +
+          '<div class="sub">চ্যাট করতে চাপ দাও</div></div>' +
+          '<div class="chev">›</div>';
+        btn.addEventListener("click", () => {
+          const roomId = [me.uid, f.uid].sort().join("_");
+          openRoom(roomId, f.name, false);
+        });
+        list.appendChild(btn);
+      });
+    }, () => {
+      $("friendList").innerHTML = '<div class="empty"><div class="big">😕</div>বন্ধুদের তালিকা আনা যায়নি।</div>';
+    }));
+  }
+
+  $("groupItem").addEventListener("click", () => openRoom("group", "সবার আড্ডা", true));
+
+  /* ---------- চ্যাট রুম ---------- */
+  function openRoom(roomId, name, isGroup){
+    currentRoom = { id: roomId, name: name, group: isGroup };
+    $("roomName").textContent = name;
+    $("roomSub").textContent = isGroup ? "সব বন্ধু এখানে আছে" : "ব্যক্তিগত চ্যাট";
+    const av = $("roomAvatar");
+    if (isGroup) { av.textContent = "👥"; av.style.background = "rgba(255,255,255,.25)"; }
+    else setAvatar(av, name);
+    $("appScreen").classList.add("hidden");
+    $("roomView").classList.remove("hidden");
+    $("msgList").innerHTML = '<div class="spin">মেসেজ লোড হচ্ছে...</div>';
+
+    if (roomUnsub) roomUnsub();
+    // শুধু room দিয়ে খুঁজি, সময় অনুযায়ী সাজাই ফোনেই —
+    // এতে Firebase-এ আলাদা index বানাতে হয় না।
+    roomUnsub = db.collection("messages").where("room", "==", roomId)
+      .onSnapshot(snap => {
+        const msgs = [];
+        snap.forEach(doc => msgs.push(doc.data()));
+        msgs.sort((a, b) => {
+          const ta = a.ts && a.ts.toMillis ? a.ts.toMillis() : Date.now();
+          const tb = b.ts && b.ts.toMillis ? b.ts.toMillis() : Date.now();
+          return ta - tb;
+        });
+        renderMessages(msgs.slice(-100));
+      }, () => {
+        $("msgList").innerHTML = '<div class="empty"><div class="big">😕</div>মেসেজ আনা যায়নি।<br>ইন্টারনেট সংযোগ দেখো।</div>';
+      });
+    setTimeout(() => $("msgText").focus(), 60);
+  }
+
+  function renderMessages(msgs){
+    const list = $("msgList");
+    if (!msgs.length) {
+      list.innerHTML = '<div class="empty"><div class="big">💬</div>এখনো কোনো মেসেজ নেই।<br>প্রথম মেসেজটা তুমিই পাঠাও!</div>';
+      return;
+    }
+    let html = "";
+    msgs.forEach(m => {
+      const mine = me && m.from === me.uid;
+      html += '<div class="msg ' + (mine ? "me" : "them") + '">';
+      if (!mine && currentRoom && currentRoom.group) {
+        html += '<span class="from">' + esc(m.fromName) + '</span>';
+      }
+      html += esc(m.text);
+      html += '<span class="when">' + esc(clockTime(m.ts)) + '</span></div>';
+    });
+    list.innerHTML = html;
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function closeRoom(){
+    if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+    currentRoom = null;
+    $("roomView").classList.add("hidden");
+    $("appScreen").classList.remove("hidden");
+    showView("chat");
+  }
+  $("roomBack").addEventListener("click", closeRoom);
+
+  const msgText = $("msgText");
+  msgText.addEventListener("input", () => {
+    msgText.style.height = "auto";
+    msgText.style.height = Math.min(msgText.scrollHeight, 110) + "px";
+  });
+  msgText.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+  $("msgSend").addEventListener("click", sendMessage);
+
+  async function sendMessage(){
+    const text = msgText.value.trim();
+    if (!text || !me || !currentRoom) return;
+    msgText.value = "";
+    msgText.style.height = "auto";
+    try {
+      await db.collection("messages").add({
+        room: currentRoom.id,
+        from: me.uid,
+        fromName: myProfile.name,
+        text: text,
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (e) {
+      alert("মেসেজ পাঠানো যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।");
+      msgText.value = text;
+    }
+    msgText.focus();
+  }
+}
+
+/* ---------- ফোনে ইনস্টল করার জন্য service worker ---------- */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>

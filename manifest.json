@@ -1,0 +1,19 @@
+{
+  "background_color": "#ffffff",
+  "description": "বন্ধুদের সাথে চ্যাট আর পোস্ট করার জায়গা",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any maskable",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "name": "বন্ধু আড্ডা",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "আড্ডা",
+  "start_url": ".",
+  "theme_color": "#7c3aed"
+}
