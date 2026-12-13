@@ -9,6 +9,14 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
+<script>
+  (function(){
+    var t = null;
+    try { t = localStorage.getItem("bondhu-theme"); } catch(e) {}
+    if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   :root{
@@ -197,6 +205,43 @@
     font-size:16.5px; font-weight:700; border:2px solid #f6c3d2;
   }
   .spin{ text-align:center; color:var(--muted); padding:40px 0; }
+
+  /* ---------- Dark mode ---------- */
+  .hero{ position:relative; }
+  .theme-btn{
+    width:42px; height:42px; border-radius:50%; flex:none; margin-left:auto;
+    background:rgba(255,255,255,.22); color:#fff; font-size:20px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .hero .theme-btn{ position:absolute; top:16px; right:16px; margin-left:0; }
+  input,textarea{ color:var(--ink); }
+  html[data-theme="dark"]{
+    --ink:#f2effc; --muted:#a49ec2; --bg:#12101c; --card:#1e1b2e; --line:#38324f;
+  }
+  html[data-theme="dark"] .sheet p,
+  html[data-theme="dark"] .sheet ol,
+  html[data-theme="dark"] .field label,
+  html[data-theme="dark"] .info-card p,
+  html[data-theme="dark"] .info-card li{ color:#c9c4e0; }
+  html[data-theme="dark"] .tabs{ background:#2a2542; }
+  html[data-theme="dark"] .tabs button.on{ background:#453c6e; color:#fff; box-shadow:none; }
+  html[data-theme="dark"] .field input,
+  html[data-theme="dark"] .composer-bar textarea{ background:#17142a; }
+  html[data-theme="dark"] .field input:focus{ background:#1e1b2e; }
+  html[data-theme="dark"] nav.bottom,
+  html[data-theme="dark"] .composer-bar,
+  html[data-theme="dark"] .msg.them{ background:var(--card); }
+  html[data-theme="dark"] .like-btn{ background:#2a2542; color:#cfc8f5; }
+  html[data-theme="dark"] .like-btn.liked{ background:#4a1f35; color:#ff8fb8; }
+  html[data-theme="dark"] .chat-item .chev{ color:#5d5680; }
+  html[data-theme="dark"] .err{ background:#3d1424; color:#ff9db8; border-color:#6e2440; }
+  html[data-theme="dark"] .ok{ background:#123324; color:#7fe3ab; border-color:#1f5c3d; }
+  html[data-theme="dark"] .logout-btn{ background:var(--card); color:#ff8fb8; border-color:#6e2440; }
+  html[data-theme="dark"] .composer, html[data-theme="dark"] .post,
+  html[data-theme="dark"] .chat-item, html[data-theme="dark"] .profile-card,
+  html[data-theme="dark"] .info-card, html[data-theme="dark"] .sheet{
+    box-shadow:0 6px 20px rgba(0,0,0,.35);
+  }
 </style>
 </head>
 <body>
@@ -205,6 +250,7 @@
   <!-- ===== সেটআপ স্ক্রিন (Firebase কনফিগ বসানো না থাকলে দেখাবে) ===== -->
   <section id="setupScreen" class="hidden">
     <div class="hero">
+      <button class="theme-btn" type="button" aria-label="Dark / Light mode">🌙</button>
       <div class="logo">B</div>
       <h1>Bondhu</h1>
       <p>বন্ধুদের সাথে চ্যাট আর পোস্ট করার জায়গা</p>
@@ -224,6 +270,7 @@
   <!-- ===== লগইন / নতুন অ্যাকাউন্ট স্ক্রিন ===== -->
   <section id="authScreen" class="hidden">
     <div class="hero">
+      <button class="theme-btn" type="button" aria-label="Dark / Light mode">🌙</button>
       <div class="logo">B</div>
       <h1>Bondhu</h1>
       <p>বন্ধুদের সাথে চ্যাট আর পোস্ট করার জায়গা</p>
@@ -274,6 +321,7 @@
         <h1>Bondhu</h1>
         <small id="helloLine">স্বাগতম!</small>
       </div>
+      <button class="theme-btn" type="button" aria-label="Dark / Light mode">🌙</button>
     </header>
     <main>
       <!-- হোম / ফিড -->
@@ -356,6 +404,25 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 "use strict";
+/* ---------- Dark / Light mode ---------- */
+(function(){
+  var btns = document.querySelectorAll(".theme-btn");
+  function paint(){
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    btns.forEach(function(b){ b.textContent = dark ? "☀️" : "🌙"; });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#12101c" : "#7c3aed");
+  }
+  btns.forEach(function(b){
+    b.addEventListener("click", function(){
+      var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("bondhu-theme", next); } catch(e) {}
+      paint();
+    });
+  });
+  paint();
+})();
 /* ================================================================
    🔧 সামি, এখানে তোমার Firebase কনফিগ বসাও!
    ---------------------------------------------------------------
