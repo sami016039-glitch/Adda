@@ -216,22 +216,29 @@
   .hero .theme-btn{ position:absolute; top:16px; right:16px; margin-left:0; }
   input,textarea{ color:var(--ink); }
   html[data-theme="dark"]{
-    --ink:#f2effc; --muted:#a49ec2; --bg:#12101c; --card:#1e1b2e; --line:#38324f;
+    --ink:#f5f5f5; --muted:#a8a8a8; --bg:#000000; --card:#141414; --line:#2a2a2a;
   }
+  html[data-theme="dark"] header.top,
+  html[data-theme="dark"] .hero,
+  html[data-theme="dark"] .room-head{
+    background:#000000; border-bottom:1px solid #222222;
+  }
+  html[data-theme="dark"] .group-item{ background:#1c1c1c; }
+  html[data-theme="dark"] .toast{ background:#262626; }
   html[data-theme="dark"] .sheet p,
   html[data-theme="dark"] .sheet ol,
   html[data-theme="dark"] .field label,
   html[data-theme="dark"] .info-card p,
   html[data-theme="dark"] .info-card li{ color:#c9c4e0; }
-  html[data-theme="dark"] .tabs{ background:#2a2542; }
-  html[data-theme="dark"] .tabs button.on{ background:#453c6e; color:#fff; box-shadow:none; }
+  html[data-theme="dark"] .tabs{ background:#1c1c1c; }
+  html[data-theme="dark"] .tabs button.on{ background:#333333; color:#fff; box-shadow:none; }
   html[data-theme="dark"] .field input,
-  html[data-theme="dark"] .composer-bar textarea{ background:#17142a; }
-  html[data-theme="dark"] .field input:focus{ background:#1e1b2e; }
+  html[data-theme="dark"] .composer-bar textarea{ background:#0a0a0a; }
+  html[data-theme="dark"] .field input:focus{ background:#141414; }
   html[data-theme="dark"] nav.bottom,
   html[data-theme="dark"] .composer-bar,
   html[data-theme="dark"] .msg.them{ background:var(--card); }
-  html[data-theme="dark"] .like-btn{ background:#2a2542; color:#cfc8f5; }
+  html[data-theme="dark"] .like-btn{ background:#242424; color:#e8e8e8; }
   html[data-theme="dark"] .like-btn.liked{ background:#4a1f35; color:#ff8fb8; }
   html[data-theme="dark"] .chat-item .chev{ color:#5d5680; }
   html[data-theme="dark"] .err{ background:#3d1424; color:#ff9db8; border-color:#6e2440; }
@@ -286,7 +293,7 @@
   .who .post-dots{ margin-left:auto; color:var(--muted); font-size:22px; font-weight:700;
     width:38px; height:38px; border-radius:50%; flex:none; }
   html[data-theme="dark"] .modal p, html[data-theme="dark"] .modal li{ color:#c9c4e0; }
-  html[data-theme="dark"] .unblock-btn{ background:#2a2542; color:#cfc8f5; }
+  html[data-theme="dark"] .unblock-btn{ background:#242424; color:#e8e8e8; }
   html[data-theme="dark"] .menu-item.danger{ color:#ff8fb8; }
   html[data-theme="dark"] .composer, html[data-theme="dark"] .post,
   html[data-theme="dark"] .chat-item, html[data-theme="dark"] .profile-card,
@@ -478,7 +485,7 @@
     var dark = document.documentElement.getAttribute("data-theme") === "dark";
     btns.forEach(function(b){ b.textContent = dark ? "☀️" : "🌙"; });
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#12101c" : "#7c3aed");
+    if (meta) meta.setAttribute("content", dark ? "#000000" : "#7c3aed");
   }
   btns.forEach(function(b){
     b.addEventListener("click", function(){
