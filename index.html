@@ -295,6 +295,37 @@
   html[data-theme="dark"] .modal p, html[data-theme="dark"] .modal li{ color:#c9c4e0; }
   html[data-theme="dark"] .unblock-btn{ background:#242424; color:#e8e8e8; }
   html[data-theme="dark"] .menu-item.danger{ color:#ff8fb8; }
+  /* ---------- Header actions / search / story ---------- */
+  .head-btn{
+    width:42px; height:42px; border-radius:50%; flex:none;
+    background:rgba(255,255,255,.22); color:#fff; font-size:20px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  header.top .head-spacer{ flex:1; }
+  .search-bar{
+    display:flex; align-items:center; gap:9px; background:var(--card);
+    border:1px solid var(--line); border-radius:999px; padding:11px 16px; margin-bottom:14px;
+  }
+  .search-bar .si{ font-size:17px; flex:none; }
+  .search-bar input{ flex:1; border:none; outline:none; background:transparent; font-size:16px; }
+  .story-row{ display:flex; gap:14px; overflow-x:auto; padding:2px 2px 12px; margin-bottom:6px; }
+  .story-item{ flex:none; width:66px; text-align:center; color:var(--ink); }
+  .story-ring{
+    width:60px; height:60px; margin:0 auto 4px; border-radius:50%; padding:3px;
+    background:var(--grad); display:flex; align-items:center; justify-content:center;
+  }
+  .story-ring .avatar{ width:100%; height:100%; font-size:24px; border:3px solid var(--bg); }
+  .story-item .sn{ font-size:12px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .story-view{
+    border-radius:20px; min-height:300px; display:flex; align-items:center; justify-content:center;
+    text-align:center; color:#fff; font-size:24px; font-weight:700; padding:28px 22px;
+    background:var(--grad); white-space:pre-wrap; word-break:break-word;
+  }
+  .story-input{
+    width:100%; border:2px solid var(--line); border-radius:16px; padding:13px 15px;
+    resize:none; outline:none; background:transparent; margin-bottom:12px;
+  }
+  html[data-theme="dark"] nav.bottom{ background:#000000; border-top:1px solid #222222; }
   html[data-theme="dark"] .composer, html[data-theme="dark"] .post,
   html[data-theme="dark"] .chat-item, html[data-theme="dark"] .profile-card,
   html[data-theme="dark"] .info-card, html[data-theme="dark"] .sheet{
@@ -375,15 +406,19 @@
   <!-- ===== মূল অ্যাপ ===== -->
   <section id="appScreen" class="hidden">
     <header class="top">
+      <button class="head-btn" id="storyBtn" type="button" aria-label="স্টোরি দাও">📸</button>
       <div class="mark">B</div>
       <div>
         <h1>Bondhu</h1>
         <small id="helloLine">স্বাগতম!</small>
       </div>
+      <div class="head-spacer"></div>
+      <button class="head-btn" id="postTopBtn" type="button" aria-label="পোস্ট করো">✏️</button>
     </header>
     <main>
       <!-- হোম / ফিড -->
-      <div id="feedView">
+      <div id="feedView" class="hidden">
+        <div class="sec-title" style="margin-top:2px">✏️ পোস্ট করো</div>
         <div class="composer">
           <div class="row">
             <div class="avatar" id="composerAvatar">আ</div>
@@ -395,7 +430,12 @@
       </div>
 
       <!-- চ্যাট তালিকা -->
-      <div id="chatView" class="hidden">
+      <div id="chatView">
+        <div class="search-bar">
+          <span class="si">🔍</span>
+          <input id="friendSearch" type="search" placeholder="বন্ধু খোঁজো...">
+        </div>
+        <div class="story-row" id="storyRow"></div>
         <button class="chat-item group-item" id="groupItem" type="button">
           <div class="avatar">👥</div>
           <div>
@@ -432,8 +472,7 @@
       </div>
     </main>
     <nav class="bottom">
-      <button id="navChat" type="button"><span class="ic">💬</span>চ্যাট</button>
-      <button id="navFeed" class="on" type="button"><span class="ic">🏠</span>হোম</button>
+      <button id="navChat" class="on" type="button"><span class="ic">💬</span>চ্যাট</button>
       <button id="navProfile" type="button"><span class="ic">👤</span>প্রোফাইল</button>
       <button id="navMenu" type="button" data-menu aria-label="মেনু"><span class="ic">⋮</span>মেনু</button>
     </nav>
@@ -639,7 +678,7 @@ function startApp(){
   function refreshLists(){
     unsubs.forEach(u => { try { u(); } catch(e){} });
     unsubs = [];
-    if (me) { listenPosts(); listenFriends(); }
+    if (me) { listenPosts(); listenFriends(); listenStories(); }
   }
   async function setBlocked(uid, name, block){
     if (!me || !uid) return;
@@ -849,7 +888,7 @@ function startApp(){
     $("authScreen").classList.add("hidden");
     $("roomView").classList.add("hidden");
     $("appScreen").classList.remove("hidden");
-    showView("feed");
+    showView("chat");
 
     // নিজের প্রোফাইল আনো (না থাকলে বানিয়ে নাও)
     try {
@@ -874,6 +913,7 @@ function startApp(){
 
     listenPosts();
     listenFriends();
+    listenStories();
   });
 
   /* ---------- নিচের ট্যাব ---------- */
@@ -881,13 +921,15 @@ function startApp(){
     $("feedView").classList.toggle("hidden", v !== "feed");
     $("chatView").classList.toggle("hidden", v !== "chat");
     $("profileView").classList.toggle("hidden", v !== "profile");
-    $("navFeed").classList.toggle("on", v === "feed");
     $("navChat").classList.toggle("on", v === "chat");
     $("navProfile").classList.toggle("on", v === "profile");
     window.scrollTo(0, 0);
   }
-  $("navFeed").addEventListener("click", () => showView("feed"));
   $("navChat").addEventListener("click", () => showView("chat"));
+  $("postTopBtn").addEventListener("click", () => {
+    showView("feed");
+    setTimeout(() => $("postText").focus(), 60);
+  });
   $("navProfile").addEventListener("click", () => showView("profile"));
 
   /* ---------- ফিড / পোস্ট ---------- */
@@ -982,7 +1024,38 @@ function startApp(){
     } catch (e) { /* চুপচাপ থাকো, আবার চেষ্টা করা যাবে */ }
   }
 
-  /* ---------- বন্ধুদের তালিকা ---------- */
+  /* ---------- বন্ধুদের তালিকা + খোঁজা ---------- */
+  let allFriends = [];
+  function renderFriends(){
+    const list = $("friendList");
+    const q = ($("friendSearch").value || "").trim().toLowerCase();
+    const friends = allFriends.filter(f => !q || f.name.toLowerCase().indexOf(q) !== -1);
+    if (!allFriends.length) {
+      list.innerHTML = '<div class="empty"><div class="big">👋</div>এখনো কোনো বন্ধু যোগ দেয়নি।<br>ওয়েবসাইটের লিংকটা বন্ধুদের পাঠিয়ে দাও!</div>';
+      return;
+    }
+    if (!friends.length) {
+      list.innerHTML = '<div class="empty"><div class="big">🔍</div>এই নামে কোনো বন্ধু পাওয়া যায়নি।</div>';
+      return;
+    }
+    list.innerHTML = "";
+    friends.forEach(f => {
+      const btn = document.createElement("button");
+      btn.className = "chat-item";
+      btn.type = "button";
+      btn.innerHTML =
+        '<div class="avatar" style="background:' + colorFor(f.name) + '">' + esc(firstLetter(f.name)) + '</div>' +
+        '<div><div class="nm">' + esc(f.name) + '</div>' +
+        '<div class="sub">চ্যাট করতে চাপ দাও</div></div>' +
+        '<div class="chev">›</div>';
+      btn.addEventListener("click", () => {
+        const roomId = [me.uid, f.uid].sort().join("_");
+        openRoom(roomId, f.name, false, f.uid);
+      });
+      list.appendChild(btn);
+    });
+  }
+  $("friendSearch").addEventListener("input", renderFriends);
   function listenFriends(){
     unsubs.push(db.collection("users").onSnapshot(snap => {
       const list = $("friendList");
@@ -991,29 +1064,76 @@ function startApp(){
         if (me && doc.id !== me.uid && !isBlocked(doc.id)) friends.push({ uid: doc.id, name: doc.data().name || "বন্ধু" });
       });
       friends.sort((a, b) => a.name.localeCompare(b.name, "bn"));
-      if (!friends.length) {
-        list.innerHTML = '<div class="empty"><div class="big">👋</div>এখনো কোনো বন্ধু যোগ দেয়নি।<br>ওয়েবসাইটের লিংকটা বন্ধুদের পাঠিয়ে দাও!</div>';
-        return;
-      }
-      list.innerHTML = "";
-      friends.forEach(f => {
-        const btn = document.createElement("button");
-        btn.className = "chat-item";
-        btn.type = "button";
-        btn.innerHTML =
-          '<div class="avatar" style="background:' + colorFor(f.name) + '">' + esc(firstLetter(f.name)) + '</div>' +
-          '<div><div class="nm">' + esc(f.name) + '</div>' +
-          '<div class="sub">চ্যাট করতে চাপ দাও</div></div>' +
-          '<div class="chev">›</div>';
-        btn.addEventListener("click", () => {
-          const roomId = [me.uid, f.uid].sort().join("_");
-          openRoom(roomId, f.name, false, f.uid);
-        });
-        list.appendChild(btn);
-      });
+      allFriends = friends;
+      renderFriends();
     }, () => {
       $("friendList").innerHTML = '<div class="empty"><div class="big">😕</div>বন্ধুদের তালিকা আনা যায়নি।</div>';
     }));
+  }
+
+
+  /* ---------- স্টোরি ---------- */
+  function openStoryComposer(){
+    openModal("📸 স্টোরি দাও",
+      '<textarea class="story-input" id="storyText" rows="3" maxlength="200" placeholder="স্টোরিতে কী লিখবে? যেমন: আজ খুব মজা হলো! 😊"></textarea>' +
+      '<button class="big-btn" id="storySend" type="button">স্টোরি ছাড়ো</button>' +
+      '<p style="margin-top:10px">স্টোরি ২৪ ঘণ্টা থাকবে, তারপর নিজে নিজে চলে যাবে।</p>');
+    setTimeout(() => { const t = $("storyText"); if (t) t.focus(); }, 60);
+    $("storySend").addEventListener("click", async () => {
+      const text = $("storyText").value.trim();
+      if (!text || !me) { toast("আগে স্টোরিতে কিছু লেখো ✏️"); return; }
+      const btn = $("storySend"); btn.disabled = true;
+      try {
+        await db.collection("stories").add({
+          text: text,
+          authorId: me.uid,
+          authorName: myProfile.name,
+          ts: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        closeModal();
+        toast("স্টোরি ছাড়া হয়েছে 📸");
+      } catch (e) {
+        toast("স্টোরি ছাড়া যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।");
+        btn.disabled = false;
+      }
+    });
+  }
+  $("storyBtn").addEventListener("click", openStoryComposer);
+
+  function listenStories(){
+    const q = db.collection("stories").orderBy("ts", "desc").limit(50);
+    unsubs.push(q.onSnapshot(snap => {
+      const row = $("storyRow");
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      const byAuthor = {};
+      snap.forEach(doc => {
+        const st = doc.data();
+        const t = st.ts && st.ts.toMillis ? st.ts.toMillis() : Date.now();
+        if (t < dayAgo) return;
+        if (me && st.authorId !== me.uid && isBlocked(st.authorId)) return;
+        if (!byAuthor[st.authorId]) byAuthor[st.authorId] = st;
+      });
+      let html = '<button class="story-item" type="button" id="myStoryBtn">' +
+        '<div class="story-ring"><div class="avatar" style="background:' + colorFor(myProfile ? myProfile.name : "?") + '">➕</div></div>' +
+        '<div class="sn">তোমার স্টোরি</div></button>';
+      Object.keys(byAuthor).forEach(uid => {
+        const st = byAuthor[uid];
+        html += '<button class="story-item" type="button" data-story="' + esc(uid) + '">' +
+          '<div class="story-ring"><div class="avatar" style="background:' + colorFor(st.authorName) + '">' + esc(firstLetter(st.authorName)) + '</div></div>' +
+          '<div class="sn">' + esc(st.authorName) + '</div></button>';
+      });
+      row.innerHTML = html;
+      $("myStoryBtn").addEventListener("click", openStoryComposer);
+      row.querySelectorAll("[data-story]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const st = byAuthor[btn.getAttribute("data-story")];
+          if (!st) return;
+          openModal("📸 " + st.authorName + "-এর স্টোরি",
+            '<div class="story-view">' + esc(st.text) + '</div>' +
+            '<p style="margin-top:10px;text-align:center">' + esc(relTime(st.ts)) + '</p>');
+        });
+      });
+    }, () => { /* স্টোরি না এলেও বাকি অ্যাপ চলবে */ }));
   }
 
   $("groupItem").addEventListener("click", () => openRoom("group", "সবার আড্ডা", true));
