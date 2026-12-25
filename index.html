@@ -302,6 +302,13 @@
     display:flex; align-items:center; justify-content:center;
   }
   header.top .head-spacer{ flex:1; }
+  .search-row{ display:flex; gap:10px; align-items:center; margin-bottom:14px; }
+  .search-row .search-bar{ flex:1; margin-bottom:0; }
+  .post-small-btn{
+    width:46px; height:46px; border-radius:50%; flex:none; background:var(--grad);
+    color:#fff; font-size:19px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 18px rgba(160,40,140,.32);
+  }
   .search-bar{
     display:flex; align-items:center; gap:9px; background:var(--card);
     border:1px solid var(--line); border-radius:999px; padding:11px 16px; margin-bottom:14px;
@@ -406,14 +413,11 @@
   <!-- ===== মূল অ্যাপ ===== -->
   <section id="appScreen" class="hidden">
     <header class="top">
-      <button class="head-btn" id="storyBtn" type="button" aria-label="স্টোরি দাও">📸</button>
       <div class="mark">B</div>
       <div>
         <h1>Bondhu</h1>
         <small id="helloLine">স্বাগতম!</small>
       </div>
-      <div class="head-spacer"></div>
-      <button class="head-btn" id="postTopBtn" type="button" aria-label="পোস্ট করো">✏️</button>
     </header>
     <main>
       <!-- হোম / ফিড -->
@@ -431,9 +435,12 @@
 
       <!-- চ্যাট তালিকা -->
       <div id="chatView">
-        <div class="search-bar">
-          <span class="si">🔍</span>
-          <input id="friendSearch" type="search" placeholder="বন্ধু খোঁজো...">
+        <div class="search-row">
+          <div class="search-bar">
+            <span class="si">🔍</span>
+            <input id="friendSearch" type="search" placeholder="বন্ধু খোঁজো...">
+          </div>
+          <button class="post-small-btn" id="postTopBtn" type="button" aria-label="পোস্ট করো">✏️</button>
         </div>
         <div class="story-row" id="storyRow"></div>
         <button class="chat-item group-item" id="groupItem" type="button">
@@ -474,6 +481,7 @@
     <nav class="bottom">
       <button id="navChat" class="on" type="button"><span class="ic">💬</span>চ্যাট</button>
       <button id="navProfile" type="button"><span class="ic">👤</span>প্রোফাইল</button>
+      <button id="storyBtn" type="button" aria-label="স্টোরি দাও"><span class="ic">📸</span>স্টোরি</button>
       <button id="navMenu" type="button" data-menu aria-label="মেনু"><span class="ic">⋮</span>মেনু</button>
     </nav>
   </section>

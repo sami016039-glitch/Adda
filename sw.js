@@ -1,5 +1,5 @@
 // বন্ধু আড্ডা — service worker (ফোনে অ্যাপের মতো ইনস্টল হওয়ার জন্য)
-const CACHE = "bondhu-adda-v1798206713";
+const CACHE = "bondhu-adda-v1798206774";
 const FILES = ["./", "index.html", "manifest.json", "icon.svg"];
 
 self.addEventListener("install", e => {
