@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Bondhu</title>
 <meta name="description" content="বন্ধুদের সাথে চ্যাট আর পোস্ট করার জায়গা">
-<meta name="theme-color" content="#7c3aed">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -139,6 +139,7 @@
 
   /* ---------- Chat list ---------- */
   .chat-item{
+    color:var(--ink);
     background:var(--card); border-radius:var(--radius); padding:14px 16px; margin-bottom:11px;
     display:flex; align-items:center; gap:13px; width:100%; text-align:left;
     box-shadow:0 6px 20px rgba(80,40,160,.07);
@@ -416,7 +417,6 @@
       <div class="mark">B</div>
       <div>
         <h1>Bondhu</h1>
-        <small id="helloLine">স্বাগতম!</small>
       </div>
     </header>
     <main>
@@ -443,14 +443,6 @@
           <button class="post-small-btn" id="postTopBtn" type="button" aria-label="পোস্ট করো">✏️</button>
         </div>
         <div class="story-row" id="storyRow"></div>
-        <button class="chat-item group-item" id="groupItem" type="button">
-          <div class="avatar">👥</div>
-          <div>
-            <div class="nm">সবার আড্ডা</div>
-            <div class="sub">সব বন্ধু একসাথে এখানে চ্যাট করে</div>
-          </div>
-          <div class="chev">›</div>
-        </button>
         <div class="sec-title">বন্ধুরা</div>
         <div id="friendList"><div class="spin">বন্ধুদের তালিকা লোড হচ্ছে...</div></div>
       </div>
@@ -532,7 +524,7 @@
     var dark = document.documentElement.getAttribute("data-theme") === "dark";
     btns.forEach(function(b){ b.textContent = dark ? "☀️" : "🌙"; });
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", dark ? "#000000" : "#7c3aed");
+    if (meta) meta.setAttribute("content", "#000000");
   }
   btns.forEach(function(b){
     b.addEventListener("click", function(){
@@ -913,7 +905,6 @@ function startApp(){
     } catch (e) {
       myProfile = { name: (user.email || "বন্ধু").split("@")[0], email: user.email || "" };
     }
-    $("helloLine").textContent = "হ্যালো, " + myProfile.name + "!";
     setAvatar($("composerAvatar"), myProfile.name);
     setAvatar($("profileAvatar"), myProfile.name);
     $("profileName").textContent = myProfile.name;
@@ -1144,7 +1135,6 @@ function startApp(){
     }, () => { /* স্টোরি না এলেও বাকি অ্যাপ চলবে */ }));
   }
 
-  $("groupItem").addEventListener("click", () => openRoom("group", "সবার আড্ডা", true));
 
   /* ---------- চ্যাট রুম ---------- */
   function openRoom(roomId, name, isGroup, peerUid){

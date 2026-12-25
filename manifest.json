@@ -1,5 +1,5 @@
 {
-  "background_color": "#ffffff",
+  "background_color": "#000000",
   "description": "বন্ধুদের সাথে চ্যাট আর পোস্ট করার জায়গা",
   "display": "standalone",
   "icons": [
@@ -15,5 +15,5 @@
   "scope": ".",
   "short_name": "Bondhu",
   "start_url": ".",
-  "theme_color": "#7c3aed"
+  "theme_color": "#000000"
 }
