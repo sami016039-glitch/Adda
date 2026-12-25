@@ -237,6 +237,57 @@
   html[data-theme="dark"] .err{ background:#3d1424; color:#ff9db8; border-color:#6e2440; }
   html[data-theme="dark"] .ok{ background:#123324; color:#7fe3ab; border-color:#1f5c3d; }
   html[data-theme="dark"] .logout-btn{ background:var(--card); color:#ff8fb8; border-color:#6e2440; }
+  /* ---------- 3-dot menu / modal / toast ---------- */
+  .menu-btn{
+    width:42px; height:42px; border-radius:50%; flex:none; margin-left:auto;
+    background:rgba(255,255,255,.22); color:#fff; font-size:24px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+  .hero .menu-btn{ position:absolute; top:16px; right:66px; margin-left:0; }
+  .room-head .menu-btn{ margin-left:auto; }
+  .menu-back{ position:fixed; inset:0; z-index:60; background:rgba(10,6,25,.45); }
+  .menu-panel{
+    position:fixed; top:74px; right:14px; z-index:61; width:min(300px,86vw);
+    background:var(--card); color:var(--ink); border-radius:18px; padding:8px;
+    box-shadow:0 22px 50px rgba(20,8,50,.35); border:1px solid var(--line);
+  }
+  .menu-item{
+    width:100%; display:flex; align-items:center; gap:12px; text-align:left;
+    padding:13px 14px; border-radius:12px; font-size:16.5px; font-weight:600; color:var(--ink);
+  }
+  .menu-item:active{ background:var(--bg); }
+  .menu-item .mi{ font-size:20px; width:26px; text-align:center; flex:none; }
+  .menu-item.danger{ color:#c21847; }
+  .menu-sep{ height:1px; background:var(--line); margin:6px 10px; }
+  .modal-back{ position:fixed; inset:0; z-index:70; background:rgba(10,6,25,.55);
+    display:flex; align-items:flex-end; justify-content:center; }
+  .modal{
+    background:var(--card); color:var(--ink); width:100%; max-width:560px;
+    border-radius:24px 24px 0 0; padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+    max-height:82dvh; overflow-y:auto;
+  }
+  .modal h3{ font-size:19px; margin-bottom:12px; }
+  .modal p,.modal li{ color:#454b5c; font-size:15.5px; }
+  .modal ol{ margin-left:20px; }
+  .modal li{ margin-bottom:7px; }
+  .modal .close-btn{
+    width:100%; margin-top:16px; padding:13px; border-radius:14px; background:var(--grad);
+    color:#fff; font-size:16.5px; font-weight:700;
+  }
+  .block-row{ display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid var(--line); }
+  .block-row .nm{ font-weight:700; flex:1; }
+  .unblock-btn{ padding:8px 16px; border-radius:999px; background:#f4f0fd; color:#5b4a8a; font-weight:700; font-size:14.5px; }
+  .toast{
+    position:fixed; left:50%; bottom:104px; transform:translateX(-50%); z-index:80;
+    background:#241b3a; color:#fff; padding:12px 20px; border-radius:999px;
+    font-size:15px; font-weight:600; box-shadow:0 14px 34px rgba(0,0,0,.35);
+    max-width:88vw; text-align:center;
+  }
+  .who .post-dots{ margin-left:auto; color:var(--muted); font-size:22px; font-weight:700;
+    width:38px; height:38px; border-radius:50%; flex:none; }
+  html[data-theme="dark"] .modal p, html[data-theme="dark"] .modal li{ color:#c9c4e0; }
+  html[data-theme="dark"] .unblock-btn{ background:#2a2542; color:#cfc8f5; }
+  html[data-theme="dark"] .menu-item.danger{ color:#ff8fb8; }
   html[data-theme="dark"] .composer, html[data-theme="dark"] .post,
   html[data-theme="dark"] .chat-item, html[data-theme="dark"] .profile-card,
   html[data-theme="dark"] .info-card, html[data-theme="dark"] .sheet{
@@ -270,6 +321,7 @@
   <!-- ===== লগইন / নতুন অ্যাকাউন্ট স্ক্রিন ===== -->
   <section id="authScreen" class="hidden">
     <div class="hero">
+      <button class="menu-btn" type="button" data-menu aria-label="মেনু">⋮</button>
       <button class="theme-btn" type="button" aria-label="Dark / Light mode">🌙</button>
       <div class="logo">B</div>
       <h1>Bondhu</h1>
@@ -321,7 +373,7 @@
         <h1>Bondhu</h1>
         <small id="helloLine">স্বাগতম!</small>
       </div>
-      <button class="theme-btn" type="button" aria-label="Dark / Light mode">🌙</button>
+      <button class="menu-btn" type="button" data-menu aria-label="মেনু">⋮</button>
     </header>
     <main>
       <!-- হোম / ফিড -->
@@ -389,6 +441,7 @@
         <div class="nm" id="roomName">—</div>
         <div class="sub" id="roomSub">চ্যাট</div>
       </div>
+      <button class="menu-btn" type="button" data-menu aria-label="মেনু">⋮</button>
     </div>
     <div id="msgList"></div>
     <div class="composer-bar">
@@ -398,6 +451,20 @@
   </section>
 
 </div>
+
+<!-- ===== 3 ডট মেনু ===== -->
+<div id="menuBack" class="menu-back hidden"></div>
+<div id="menuPanel" class="menu-panel hidden" role="menu"></div>
+
+<!-- ===== পপআপ (ব্লক লিস্ট / ইনস্টল / সম্পর্কে) ===== -->
+<div id="modalBack" class="modal-back hidden">
+  <div class="modal">
+    <h3 id="modalTitle">—</h3>
+    <div id="modalBody"></div>
+    <button class="close-btn" id="modalClose" type="button">বন্ধ করো</button>
+  </div>
+</div>
+<div id="toast" class="toast hidden"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -422,7 +489,22 @@
     });
   });
   paint();
+  window.__bondhuToggleTheme = function(){
+    var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try { localStorage.setItem("bondhu-theme", next); } catch(e) {}
+    paint();
+    return next;
+  };
+  window.__bondhuIsDark = function(){
+    return document.documentElement.getAttribute("data-theme") === "dark";
+  };
 })();
+window.__bondhuInstallPrompt = null;
+window.addEventListener("beforeinstallprompt", function(e){
+  e.preventDefault();
+  window.__bondhuInstallPrompt = e;
+});
 /* ================================================================
    🔧 সামি, এখানে তোমার Firebase কনফিগ বসাও!
    ---------------------------------------------------------------
@@ -522,7 +604,177 @@ function startApp(){
   let myProfile = null;   // {name, email}
   let unsubs = [];        // realtime listener বন্ধ করার জন্য
   let roomUnsub = null;
-  let currentRoom = null; // {id, name, group}
+  let currentRoom = null; // {id, name, group, peerUid}
+  /* ---------- 3 ডট মেনু ---------- */
+  let toastTimer = null;
+  function toast(msg){
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+  }
+  function openModal(title, bodyHtml){
+    $("modalTitle").textContent = title;
+    $("modalBody").innerHTML = bodyHtml;
+    $("modalBack").classList.remove("hidden");
+  }
+  function closeModal(){ $("modalBack").classList.add("hidden"); }
+  $("modalClose").addEventListener("click", closeModal);
+  $("modalBack").addEventListener("click", e => { if (e.target === $("modalBack")) closeModal(); });
+
+  function blockedList(){
+    return (myProfile && Array.isArray(myProfile.blocked)) ? myProfile.blocked : [];
+  }
+  function isBlocked(uid){
+    return blockedList().some(b => b && b.uid === uid);
+  }
+  function refreshLists(){
+    unsubs.forEach(u => { try { u(); } catch(e){} });
+    unsubs = [];
+    if (me) { listenPosts(); listenFriends(); }
+  }
+  async function setBlocked(uid, name, block){
+    if (!me || !uid) return;
+    let list = blockedList().filter(b => b && b.uid !== uid);
+    if (block) list.push({ uid: uid, name: name || "বন্ধু" });
+    try {
+      await db.collection("users").doc(me.uid).update({ blocked: list });
+      if (myProfile) myProfile.blocked = list;
+      toast(block ? (name + "-কে ব্লক করা হয়েছে 🚫") : (name + "-কে আনব্লক করা হয়েছে ✅"));
+      refreshLists();
+    } catch (e) {
+      toast("কাজটা হয়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।");
+    }
+  }
+  function confirmBlock(uid, name){
+    if (confirm(name + "-কে ব্লক করবে?\nব্লক করলে তার পোস্ট আর মেসেজ তুমি আর দেখতে পাবে না।")) {
+      setBlocked(uid, name, true);
+    }
+  }
+  function showBlockList(){
+    const list = blockedList();
+    if (!list.length) {
+      openModal("🚫 ব্লক লিস্ট", "<p>তুমি এখনো কাউকে ব্লক করোনি। কারো পোস্টের পাশের ⋮ বাটনে বা চ্যাটের ⋮ মেনু থেকে ব্লক করতে পারবে।</p>");
+      return;
+    }
+    let html = "<p>এদের পোস্ট আর মেসেজ তুমি দেখতে পাও না।</p>";
+    list.forEach(b => {
+      html += '<div class="block-row">' +
+        '<div class="avatar" style="background:' + colorFor(b.name) + '">' + esc(firstLetter(b.name)) + '</div>' +
+        '<div class="nm">' + esc(b.name) + '</div>' +
+        '<button class="unblock-btn" type="button" data-unblock="' + esc(b.uid) + '" data-name="' + esc(b.name) + '">আনব্লক</button>' +
+      '</div>';
+    });
+    openModal("🚫 ব্লক লিস্ট", html);
+    $("modalBody").querySelectorAll("[data-unblock]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        await setBlocked(btn.getAttribute("data-unblock"), btn.getAttribute("data-name"), false);
+        showBlockList();
+      });
+    });
+  }
+  function siteLink(){ return location.origin + location.pathname; }
+  async function copyLink(){
+    const link = siteLink();
+    try {
+      await navigator.clipboard.writeText(link);
+      toast("লিংক কপি হয়েছে 🔗 বন্ধুদের পাঠিয়ে দাও!");
+    } catch (e) {
+      prompt("লিংকটা কপি করে নাও:", link);
+    }
+  }
+  async function shareLink(){
+    const link = siteLink();
+    if (navigator.share) {
+      try { await navigator.share({ title: "Bondhu", text: "আমার Bondhu ওয়েবসাইটে এসো, চ্যাট আর পোস্ট করি!", url: link }); }
+      catch (e) { /* ব্যবহারকারী বাতিল করেছে */ }
+    } else {
+      copyLink();
+    }
+  }
+  async function installApp(){
+    const promptEvent = window.__bondhuInstallPrompt;
+    if (promptEvent) {
+      promptEvent.prompt();
+      try { await promptEvent.userChoice; } catch (e) {}
+      window.__bondhuInstallPrompt = null;
+      return;
+    }
+    openModal("📱 অ্যাপ ইনস্টল করো",
+      "<ol>" +
+      "<li>Chrome ব্রাউজারে এই ওয়েবসাইটটা খোলো</li>" +
+      "<li>উপরে ডানদিকে <b>⋮</b> (তিন ডট) মেনুতে চাপ দাও</li>" +
+      "<li><b>Install app</b> বা <b>Add to Home screen</b> বেছে নাও</li>" +
+      "<li>হোম স্ক্রিনে Bondhu আইকন আসবে — সেখান থেকে অ্যাপের মতো খুলবে!</li>" +
+      "</ol>");
+  }
+  function showAbout(){
+    openModal("ℹ️ Bondhu সম্পর্কে",
+      "<p><b>Bondhu</b> — বন্ধুদের সাথে চ্যাট আর পোস্ট করার জায়গা।</p>" +
+      "<p>হোমে পোস্ট করো, চ্যাটে বন্ধুদের সাথে কথা বলো, আর ⋮ মেনু থেকে ডার্ক মোড, ব্লক লিস্টসহ সব অপশন পাবে।</p>");
+  }
+  function closeMenu(){
+    $("menuPanel").classList.add("hidden");
+    $("menuBack").classList.add("hidden");
+  }
+  function openMenu(){
+    const dark = window.__bondhuIsDark && window.__bondhuIsDark();
+    const items = [];
+    items.push({ icon: dark ? "☀️" : "🌙", label: dark ? "Light mode (দিনের মোড)" : "Night mode (ডার্ক মোড)",
+      fn: () => { const t = window.__bondhuToggleTheme(); toast(t === "dark" ? "Night mode চালু 🌙" : "Light mode চালু ☀️"); } });
+    if (me) {
+      items.push({ icon: "👤", label: "আমার প্রোফাইল", fn: () => {
+        if (currentRoom) closeRoom();
+        $("appScreen").classList.remove("hidden");
+        showView("profile");
+      }});
+      if (currentRoom && !currentRoom.group && currentRoom.peerUid) {
+        if (isBlocked(currentRoom.peerUid)) {
+          items.push({ icon: "✅", label: currentRoom.name + "-কে আনব্লক করো",
+            fn: () => setBlocked(currentRoom.peerUid, currentRoom.name, false) });
+        } else {
+          items.push({ icon: "🚫", label: currentRoom.name + "-কে ব্লক করো", cls: "danger",
+            fn: () => { const r = currentRoom; confirmBlock(r.peerUid, r.name); } });
+        }
+      }
+      items.push({ icon: "🚫", label: "ব্লক লিস্ট", fn: showBlockList });
+    } else {
+      items.push({ icon: "🔐", label: "লগইন করো", fn: () => { showAuthTab(true); $("loginEmail").focus(); } });
+      items.push({ icon: "📝", label: "নতুন অ্যাকাউন্ট খোলো", fn: () => { showAuthTab(false); $("suName").focus(); } });
+    }
+    items.push({ sep: true });
+    items.push({ icon: "🔗", label: "লিংক কপি করো", fn: copyLink });
+    items.push({ icon: "📤", label: "বন্ধুদের পাঠাও", fn: shareLink });
+    items.push({ icon: "📱", label: "অ্যাপ ইনস্টল করো", fn: installApp });
+    items.push({ icon: "🔄", label: "রিফ্রেশ করো", fn: () => location.reload() });
+    items.push({ icon: "ℹ️", label: "Bondhu সম্পর্কে", fn: showAbout });
+    if (me) {
+      items.push({ sep: true });
+      items.push({ icon: "🚪", label: "লগআউট", cls: "danger", fn: () => auth.signOut() });
+    }
+    const panel = $("menuPanel");
+    panel.innerHTML = "";
+    items.forEach(it => {
+      if (it.sep) {
+        const d = document.createElement("div");
+        d.className = "menu-sep";
+        panel.appendChild(d);
+        return;
+      }
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "menu-item" + (it.cls ? " " + it.cls : "");
+      b.innerHTML = '<span class="mi">' + it.icon + '</span><span>' + esc(it.label) + '</span>';
+      b.addEventListener("click", () => { closeMenu(); it.fn(); });
+      panel.appendChild(b);
+    });
+    $("menuBack").classList.remove("hidden");
+    panel.classList.remove("hidden");
+  }
+  document.querySelectorAll("[data-menu]").forEach(b => b.addEventListener("click", openMenu));
+  $("menuBack").addEventListener("click", closeMenu);
+
 
   /* ---------- ট্যাব বদলানো (লগইন/সাইনআপ) ---------- */
   function showAuthTab(login){
@@ -666,8 +918,11 @@ function startApp(){
         return;
       }
       let html = "";
+      let shown = 0;
       snap.forEach(doc => {
         const p = doc.data();
+        if (me && p.authorId !== me.uid && isBlocked(p.authorId)) return;
+        shown++;
         const likes = Array.isArray(p.likes) ? p.likes : [];
         const liked = me && likes.indexOf(me.uid) !== -1;
         html +=
@@ -676,6 +931,9 @@ function startApp(){
               '<div class="avatar" style="background:' + colorFor(p.authorName) + '">' + esc(firstLetter(p.authorName)) + '</div>' +
               '<div><div class="nm">' + esc(p.authorName) + '</div>' +
               '<div class="tm">' + esc(relTime(p.ts)) + '</div></div>' +
+              (me && p.authorId !== me.uid
+                ? '<button class="post-dots" type="button" aria-label="অপশন" data-block="' + esc(p.authorId) + '" data-name="' + esc(p.authorName) + '">⋮</button>'
+                : '') +
             '</div>' +
             '<div class="txt">' + esc(p.text) + '</div>' +
             '<div class="acts">' +
@@ -685,9 +943,16 @@ function startApp(){
             '</div>' +
           '</article>';
       });
+      if (!shown) {
+        list.innerHTML = '<div class="empty"><div class="big">🌱</div>দেখানোর মতো পোস্ট নেই।</div>';
+        return;
+      }
       list.innerHTML = html;
       list.querySelectorAll("[data-like]").forEach(btn => {
         btn.addEventListener("click", () => toggleLike(btn.getAttribute("data-like")));
+      });
+      list.querySelectorAll("[data-block]").forEach(btn => {
+        btn.addEventListener("click", () => confirmBlock(btn.getAttribute("data-block"), btn.getAttribute("data-name")));
       });
     }, () => {
       $("postList").innerHTML = '<div class="empty"><div class="big">😕</div>পোস্ট আনা যায়নি।<br>ইন্টারনেট সংযোগ দেখো।</div>';
@@ -716,7 +981,7 @@ function startApp(){
       const list = $("friendList");
       const friends = [];
       snap.forEach(doc => {
-        if (me && doc.id !== me.uid) friends.push({ uid: doc.id, name: doc.data().name || "বন্ধু" });
+        if (me && doc.id !== me.uid && !isBlocked(doc.id)) friends.push({ uid: doc.id, name: doc.data().name || "বন্ধু" });
       });
       friends.sort((a, b) => a.name.localeCompare(b.name, "bn"));
       if (!friends.length) {
@@ -735,7 +1000,7 @@ function startApp(){
           '<div class="chev">›</div>';
         btn.addEventListener("click", () => {
           const roomId = [me.uid, f.uid].sort().join("_");
-          openRoom(roomId, f.name, false);
+          openRoom(roomId, f.name, false, f.uid);
         });
         list.appendChild(btn);
       });
@@ -747,8 +1012,8 @@ function startApp(){
   $("groupItem").addEventListener("click", () => openRoom("group", "সবার আড্ডা", true));
 
   /* ---------- চ্যাট রুম ---------- */
-  function openRoom(roomId, name, isGroup){
-    currentRoom = { id: roomId, name: name, group: isGroup };
+  function openRoom(roomId, name, isGroup, peerUid){
+    currentRoom = { id: roomId, name: name, group: isGroup, peerUid: peerUid || null };
     $("roomName").textContent = name;
     $("roomSub").textContent = isGroup ? "সব বন্ধু এখানে আছে" : "ব্যক্তিগত চ্যাট";
     const av = $("roomAvatar");
@@ -764,7 +1029,11 @@ function startApp(){
     roomUnsub = db.collection("messages").where("room", "==", roomId)
       .onSnapshot(snap => {
         const msgs = [];
-        snap.forEach(doc => msgs.push(doc.data()));
+        snap.forEach(doc => {
+          const m = doc.data();
+          if (me && m.from !== me.uid && isBlocked(m.from)) return;
+          msgs.push(m);
+        });
         msgs.sort((a, b) => {
           const ta = a.ts && a.ts.toMillis ? a.ts.toMillis() : Date.now();
           const tb = b.ts && b.ts.toMillis ? b.ts.toMillis() : Date.now();
