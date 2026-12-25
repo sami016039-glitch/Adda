@@ -334,6 +334,20 @@
     resize:none; outline:none; background:transparent; margin-bottom:12px;
   }
   html[data-theme="dark"] nav.bottom{ background:#000000; border-top:1px solid #222222; }
+  .post img.photo{ width:100%; border-radius:14px; margin-top:10px; display:block; }
+  .msg img.photo{ max-width:100%; border-radius:12px; display:block; }
+  .photo-btn{
+    width:44px; height:44px; border-radius:50%; flex:none; font-size:20px;
+    background:var(--bg); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .photo-preview{ margin-top:10px; position:relative; }
+  .photo-preview img{ width:100%; border-radius:14px; display:block; }
+  .photo-preview .rm{
+    position:absolute; top:8px; right:8px; width:34px; height:34px; border-radius:50%;
+    background:rgba(0,0,0,.65); color:#fff; font-size:17px;
+  }
+  .story-view img{ max-width:100%; border-radius:14px; display:block; }
   html[data-theme="dark"] .composer, html[data-theme="dark"] .post,
   html[data-theme="dark"] .chat-item, html[data-theme="dark"] .profile-card,
   html[data-theme="dark"] .info-card, html[data-theme="dark"] .sheet{
@@ -427,8 +441,14 @@
           <div class="row">
             <div class="avatar" id="composerAvatar">আ</div>
             <textarea id="postText" rows="1" maxlength="1000" placeholder="কী ভাবছো? বন্ধুদের বলো..."></textarea>
+            <button class="photo-btn" id="postPhotoBtn" type="button" aria-label="ছবি দাও">📷</button>
             <button class="send" id="postBtn" type="button">পোস্ট</button>
           </div>
+          <div class="photo-preview hidden" id="postPreview">
+            <img id="postPreviewImg" alt="">
+            <button class="rm" id="postPreviewRm" type="button" aria-label="ছবি সরাও">✕</button>
+          </div>
+          <input type="file" id="postPhotoInput" accept="image/*" class="hidden">
         </div>
         <div id="postList"><div class="spin">পোস্ট লোড হচ্ছে...</div></div>
       </div>
@@ -491,6 +511,8 @@
     </div>
     <div id="msgList"></div>
     <div class="composer-bar">
+      <button class="photo-btn" id="msgPhotoBtn" type="button" aria-label="ছবি পাঠাও">📷</button>
+      <input type="file" id="msgPhotoInput" accept="image/*" class="hidden">
       <textarea id="msgText" rows="1" maxlength="1000" placeholder="মেসেজ লেখো..."></textarea>
       <button class="send" id="msgSend" type="button" aria-label="পাঠাও">➤</button>
     </div>
@@ -931,6 +953,49 @@ function startApp(){
   });
   $("navProfile").addEventListener("click", () => showView("profile"));
 
+  /* ---------- ছবি ছোট করে নেওয়া ---------- */
+  function readPhoto(file){
+    return new Promise((resolve, reject) => {
+      if (!file) { reject(new Error("no file")); return; }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        let maxSide = 900, quality = 0.72, out = "";
+        for (let attempt = 0; attempt < 5; attempt++) {
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          out = canvas.toDataURL("image/jpeg", quality);
+          if (out.length < 650000) break;
+          maxSide = Math.round(maxSide * 0.75);
+          quality = Math.max(0.45, quality - 0.1);
+        }
+        resolve(out);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad image")); };
+      img.src = url;
+    });
+  }
+  let postPhotoData = "";
+  $("postPhotoBtn").addEventListener("click", () => $("postPhotoInput").click());
+  $("postPhotoInput").addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      postPhotoData = await readPhoto(file);
+      $("postPreviewImg").src = postPhotoData;
+      $("postPreview").classList.remove("hidden");
+    } catch (err) { toast("ছবিটা নেওয়া যায়নি। অন্য ছবি দাও।"); }
+  });
+  $("postPreviewRm").addEventListener("click", () => {
+    postPhotoData = "";
+    $("postPreview").classList.add("hidden");
+  });
+
   /* ---------- ফিড / পোস্ট ---------- */
   const postText = $("postText");
   postText.addEventListener("input", () => {
@@ -939,11 +1004,12 @@ function startApp(){
   });
   $("postBtn").addEventListener("click", async () => {
     const text = postText.value.trim();
-    if (!text || !me) return;
+    if ((!text && !postPhotoData) || !me) return;
     const btn = $("postBtn"); btn.disabled = true;
     try {
       await db.collection("posts").add({
         text: text,
+        image: postPhotoData || "",
         authorId: me.uid,
         authorName: myProfile.name,
         likes: [],
@@ -951,6 +1017,8 @@ function startApp(){
       });
       postText.value = "";
       postText.style.height = "auto";
+      postPhotoData = "";
+      $("postPreview").classList.add("hidden");
     } catch (e) {
       alert("পোস্ট করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করো।");
     }
@@ -983,7 +1051,8 @@ function startApp(){
                 ? '<button class="post-dots" type="button" aria-label="অপশন" data-block="' + esc(p.authorId) + '" data-name="' + esc(p.authorName) + '">⋮</button>'
                 : '') +
             '</div>' +
-            '<div class="txt">' + esc(p.text) + '</div>' +
+            (p.text ? '<div class="txt">' + esc(p.text) + '</div>' : '') +
+            (p.image ? '<img class="photo" src="' + esc(p.image) + '" alt="">' : '') +
             '<div class="acts">' +
               '<button class="like-btn' + (liked ? " liked" : "") + '" data-like="' + doc.id + '" type="button">' +
                 (liked ? "❤️" : "🤍") + " " + bnNum(likes.length) +
@@ -1075,16 +1144,36 @@ function startApp(){
   function openStoryComposer(){
     openModal("📸 স্টোরি দাও",
       '<textarea class="story-input" id="storyText" rows="3" maxlength="200" placeholder="স্টোরিতে কী লিখবে? যেমন: আজ খুব মজা হলো! 😊"></textarea>' +
+      '<div class="photo-preview hidden" id="storyPreview"><img id="storyPreviewImg" alt="">' +
+      '<button class="rm" id="storyPreviewRm" type="button" aria-label="ছবি সরাও">✕</button></div>' +
+      '<button class="big-btn" id="storyPhotoBtn" type="button" style="margin-bottom:10px">📷 ছবি দাও</button>' +
+      '<input type="file" id="storyPhotoInput" accept="image/*" class="hidden">' +
       '<button class="big-btn" id="storySend" type="button">স্টোরি ছাড়ো</button>' +
       '<p style="margin-top:10px">স্টোরি ২৪ ঘণ্টা থাকবে, তারপর নিজে নিজে চলে যাবে।</p>');
-    setTimeout(() => { const t = $("storyText"); if (t) t.focus(); }, 60);
+    let storyPhotoData = "";
+    $("storyPhotoBtn").addEventListener("click", () => $("storyPhotoInput").click());
+    $("storyPhotoInput").addEventListener("change", async e => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        storyPhotoData = await readPhoto(file);
+        $("storyPreviewImg").src = storyPhotoData;
+        $("storyPreview").classList.remove("hidden");
+      } catch (err) { toast("ছবিটা নেওয়া যায়নি। অন্য ছবি দাও।"); }
+    });
+    $("storyPreviewRm").addEventListener("click", () => {
+      storyPhotoData = "";
+      $("storyPreview").classList.add("hidden");
+    });
     $("storySend").addEventListener("click", async () => {
       const text = $("storyText").value.trim();
-      if (!text || !me) { toast("আগে স্টোরিতে কিছু লেখো ✏️"); return; }
+      if ((!text && !storyPhotoData) || !me) { toast("আগে স্টোরিতে কিছু লেখো বা ছবি দাও ✏️"); return; }
       const btn = $("storySend"); btn.disabled = true;
       try {
         await db.collection("stories").add({
           text: text,
+          image: storyPhotoData || "",
           authorId: me.uid,
           authorName: myProfile.name,
           ts: firebase.firestore.FieldValue.serverTimestamp()
@@ -1128,7 +1217,10 @@ function startApp(){
           const st = byAuthor[btn.getAttribute("data-story")];
           if (!st) return;
           openModal("📸 " + st.authorName + "-এর স্টোরি",
-            '<div class="story-view">' + esc(st.text) + '</div>' +
+            '<div class="story-view">' +
+              (st.image ? '<img src="' + esc(st.image) + '" alt="">' : '') +
+              (st.text ? '<div style="margin-top:12px">' + esc(st.text) + '</div>' : '') +
+            '</div>' +
             '<p style="margin-top:10px;text-align:center">' + esc(relTime(st.ts)) + '</p>');
         });
       });
@@ -1184,6 +1276,7 @@ function startApp(){
       if (!mine && currentRoom && currentRoom.group) {
         html += '<span class="from">' + esc(m.fromName) + '</span>';
       }
+      if (m.image) html += '<img class="photo" src="' + esc(m.image) + '" alt="">';
       html += esc(m.text);
       html += '<span class="when">' + esc(clockTime(m.ts)) + '</span></div>';
     });
@@ -1209,6 +1302,25 @@ function startApp(){
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
   $("msgSend").addEventListener("click", sendMessage);
+  $("msgPhotoBtn").addEventListener("click", () => $("msgPhotoInput").click());
+  $("msgPhotoInput").addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file || !me || !currentRoom) return;
+    try {
+      const data = await readPhoto(file);
+      await db.collection("messages").add({
+        room: currentRoom.id,
+        from: me.uid,
+        fromName: myProfile.name,
+        text: "",
+        image: data,
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (err) {
+      toast("ছবি পাঠানো যায়নি। আবার চেষ্টা করো।");
+    }
+  });
 
   async function sendMessage(){
     const text = msgText.value.trim();
