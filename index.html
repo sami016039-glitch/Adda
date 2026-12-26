@@ -491,6 +491,7 @@
     </main>
     <nav class="bottom">
       <button id="navChat" class="on" type="button"><span class="ic">💬</span>চ্যাট</button>
+      <button id="navPosts" type="button"><span class="ic">📰</span>পোস্ট</button>
       <button id="navProfile" type="button"><span class="ic">👤</span>প্রোফাইল</button>
       <button id="storyBtn" type="button" aria-label="স্টোরি দাও"><span class="ic">⭕</span>স্টোরি</button>
       <button id="navMenu" type="button" data-menu aria-label="মেনু"><span class="ic">⋮</span>মেনু</button>
@@ -942,10 +943,12 @@ function startApp(){
     $("chatView").classList.toggle("hidden", v !== "chat");
     $("profileView").classList.toggle("hidden", v !== "profile");
     $("navChat").classList.toggle("on", v === "chat");
+    $("navPosts").classList.toggle("on", v === "feed");
     $("navProfile").classList.toggle("on", v === "profile");
     window.scrollTo(0, 0);
   }
   $("navChat").addEventListener("click", () => showView("chat"));
+  $("navPosts").addEventListener("click", () => { showView("feed"); window.scrollTo(0, 0); });
   $("postTopBtn").addEventListener("click", () => {
     showView("feed");
     setTimeout(() => $("postText").focus(), 60);
