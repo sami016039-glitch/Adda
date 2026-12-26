@@ -384,6 +384,12 @@
     font-size:30px; width:54px; height:54px; border-radius:50%; background:var(--bg);
     border:1px solid var(--line);
   }
+  .req-actions{ display:flex; gap:8px; margin-left:auto; flex:none; }
+  .req-actions button{
+    border-radius:999px; padding:9px 15px; font-weight:700; font-size:14px;
+  }
+  .req-accept{ background:var(--grad); color:#fff; }
+  .req-reject{ background:var(--bg); border:1px solid var(--line); color:var(--ink); }
   .group-name-input{
     width:100%; padding:14px; border-radius:14px; border:1px solid var(--line);
     background:var(--bg); color:var(--ink); font-size:16px; margin-bottom:12px; outline:none;
@@ -506,8 +512,16 @@
           <div class="sec-title">গ্রুপ</div>
           <div id="groupList"></div>
         </div>
+        <div id="requestSection" class="hidden">
+          <div class="sec-title">🔔 ফ্রেন্ড রিকোয়েস্ট</div>
+          <div id="requestList"></div>
+        </div>
         <div class="sec-title">বন্ধুরা</div>
         <div id="friendList"><div class="spin">বন্ধুদের তালিকা লোড হচ্ছে...</div></div>
+        <div id="peopleSection" class="hidden">
+          <div class="sec-title">বন্ধু বানাও</div>
+          <div id="peopleList"></div>
+        </div>
       </div>
 
       <!-- প্রোফাইল -->
@@ -765,7 +779,7 @@ function startApp(){
   function refreshLists(){
     unsubs.forEach(u => { try { u(); } catch(e){} });
     unsubs = [];
-    if (me) { listenPosts(); listenFriends(); listenStories(); listenGroups(); listenComments(); }
+    if (me) { listenPosts(); listenFriends(); listenStories(); listenGroups(); listenComments(); listenRequests(); }
   }
   async function setBlocked(uid, name, block){
     if (!me || !uid) return;
@@ -1003,6 +1017,7 @@ function startApp(){
     listenStories();
     listenGroups();
     listenComments();
+    listenRequests();
   });
 
   /* ---------- নিচের ট্যাব ---------- */
@@ -1255,43 +1270,123 @@ function startApp(){
     } catch (e) { /* চুপচাপ থাকো, আবার চেষ্টা করা যাবে */ }
   }
 
-  /* ---------- বন্ধুদের তালিকা + খোঁজা ---------- */
-  let allFriends = [];
+  /* ---------- বন্ধু, ফ্রেন্ড রিকোয়েস্ট + খোঁজা ---------- */
+  let allPeople = [];       // আমি ছাড়া সবাই
+  let allFriends = [];      // যারা রিকোয়েস্ট গ্রহণ করেছে
+  let incomingReqs = [];    // আমার কাছে আসা রিকোয়েস্ট
+  let sentReqs = {};        // uid -> request doc id
+  let acceptedUids = {};    // uid -> true
+
+  function personRow(f, sub, actionsHtml){
+    const div = document.createElement("div");
+    div.className = "chat-item";
+    div.innerHTML =
+      '<div class="av-wrap">' + avatarHtml(f.uid, f.name) +
+      (isOnline(f.uid) ? '<span class="online-dot"></span>' : '') + '</div>' +
+      '<div><div class="nm">' + esc(f.name) + '</div>' +
+      '<div class="sub">' + sub + '</div></div>' + actionsHtml;
+    return div;
+  }
   function renderFriends(){
-    const list = $("friendList");
     const q = ($("friendSearch").value || "").trim().toLowerCase();
-    const friends = allFriends.filter(f => !q || f.name.toLowerCase().indexOf(q) !== -1);
-    if (!allFriends.length) {
-      list.innerHTML = '<div class="empty"><div class="big">👋</div>এখনো কোনো বন্ধু যোগ দেয়নি।<br>ওয়েবসাইটের লিংকটা বন্ধুদের পাঠিয়ে দাও!</div>';
-      return;
-    }
-    if (!friends.length) {
-      list.innerHTML = '<div class="empty"><div class="big">🔍</div>এই নামে কোনো বন্ধু পাওয়া যায়নি।</div>';
-      return;
-    }
-    list.innerHTML = "";
-    friends.forEach(f => {
-      const btn = document.createElement("button");
-      btn.className = "chat-item";
-      btn.type = "button";
-      btn.innerHTML =
-        '<div class="av-wrap">' + avatarHtml(f.uid, f.name) +
-        (isOnline(f.uid) ? '<span class="online-dot"></span>' : '') + '</div>' +
-        '<div><div class="nm">' + esc(f.name) + '</div>' +
-        '<div class="sub">' + (isOnline(f.uid) ? "🟢 অনলাইনে আছে" : "চ্যাট করতে চাপ দাও") + '</div></div>' +
-        '<div class="chev">›</div>';
-      btn.addEventListener("click", () => {
-        const roomId = [me.uid, f.uid].sort().join("_");
-        openRoom(roomId, f.name, false, f.uid);
+    const match = f => !q || f.name.toLowerCase().indexOf(q) !== -1;
+
+    // আসা রিকোয়েস্ট
+    const reqSec = $("requestSection"), reqList = $("requestList");
+    const reqs = incomingReqs.filter(r => match({ name: r.fromName }));
+    if (!reqs.length) { reqSec.classList.add("hidden"); reqList.innerHTML = ""; }
+    else {
+      reqSec.classList.remove("hidden");
+      reqList.innerHTML = "";
+      reqs.forEach(r => {
+        const row = personRow({ uid: r.from, name: r.fromName }, "তোমাকে ফ্রেন্ড রিকোয়েস্ট পাঠিয়েছে",
+          '<div class="req-actions">' +
+          '<button class="req-accept" type="button">গ্রহণ করো</button>' +
+          '<button class="req-reject" type="button">বাদ দাও</button></div>');
+        row.querySelector(".req-accept").addEventListener("click", async () => {
+          try {
+            await db.collection("friendRequests").doc(r.id).update({ status: "accepted" });
+            toast(r.fromName + " এখন তোমার বন্ধু 🎉");
+          } catch (e) { toast("গ্রহণ করা যায়নি। আবার চেষ্টা করো।"); }
+        });
+        row.querySelector(".req-reject").addEventListener("click", async () => {
+          try { await db.collection("friendRequests").doc(r.id).delete(); }
+          catch (e) { toast("বাদ দেওয়া যায়নি।"); }
+        });
+        reqList.appendChild(row);
       });
-      list.appendChild(btn);
-    });
+    }
+
+    // বন্ধুরা (গ্রহণ করা)
+    const list = $("friendList");
+    const friends = allFriends.filter(match);
+    if (!allPeople.length) {
+      list.innerHTML = '<div class="empty"><div class="big">👋</div>এখনো কেউ যোগ দেয়নি।<br>ওয়েবসাইটের লিংকটা বন্ধুদের পাঠিয়ে দাও!</div>';
+    } else if (!friends.length) {
+      list.innerHTML = '<div class="empty"><div class="big">💬</div>' +
+        (q ? "এই নামে কোনো বন্ধু পাওয়া যায়নি।" : "এখনো কোনো বন্ধু নাই।<br>নিচ থেকে ফ্রেন্ড রিকোয়েস্ট পাঠাও!") + '</div>';
+    } else {
+      list.innerHTML = "";
+      friends.forEach(f => {
+        const btn = document.createElement("button");
+        btn.className = "chat-item";
+        btn.type = "button";
+        btn.innerHTML =
+          '<div class="av-wrap">' + avatarHtml(f.uid, f.name) +
+          (isOnline(f.uid) ? '<span class="online-dot"></span>' : '') + '</div>' +
+          '<div><div class="nm">' + esc(f.name) + '</div>' +
+          '<div class="sub">' + (isOnline(f.uid) ? "🟢 অনলাইনে আছে" : "চ্যাট করতে চাপ দাও") + '</div></div>' +
+          '<div class="chev">›</div>';
+        btn.addEventListener("click", () => {
+          const roomId = [me.uid, f.uid].sort().join("_");
+          openRoom(roomId, f.name, false, f.uid);
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    // বাকি মানুষ (রিকোয়েস্ট পাঠানো যায়)
+    const pSec = $("peopleSection"), pList = $("peopleList");
+    const incomingUids = {};
+    incomingReqs.forEach(r => { incomingUids[r.from] = true; });
+    const people = allPeople.filter(f =>
+      match(f) && !acceptedUids[f.uid] && !incomingUids[f.uid]);
+    if (!people.length) { pSec.classList.add("hidden"); pList.innerHTML = ""; }
+    else {
+      pSec.classList.remove("hidden");
+      pList.innerHTML = "";
+      people.forEach(f => {
+        const sent = !!sentReqs[f.uid];
+        const row = personRow(f,
+          sent ? "রিকোয়েস্ট পাঠানো হয়েছে" : (isOnline(f.uid) ? "🟢 অনলাইনে আছে" : "বন্ধু বানাতে রিকোয়েস্ট পাঠাও"),
+          '<div class="req-actions"><button class="' + (sent ? "req-reject" : "req-accept") +
+          '" type="button">' + (sent ? "বাতিল করো" : "➕ রিকোয়েস্ট পাঠাও") + '</button></div>');
+        row.querySelector("button").addEventListener("click", async () => {
+          try {
+            if (sent) {
+              await db.collection("friendRequests").doc(sentReqs[f.uid]).delete();
+              toast("রিকোয়েস্ট বাতিল করা হয়েছে");
+            } else {
+              await db.collection("friendRequests").add({
+                from: me.uid,
+                fromName: myProfile.name,
+                to: f.uid,
+                toName: f.name,
+                status: "pending",
+                ts: firebase.firestore.FieldValue.serverTimestamp()
+              });
+              toast(f.name + "-কে ফ্রেন্ড রিকোয়েস্ট পাঠানো হয়েছে 📨");
+            }
+          } catch (e) { toast("রিকোয়েস্ট পাঠানো যায়নি। আবার চেষ্টা করো।"); }
+        });
+        pList.appendChild(row);
+      });
+    }
   }
   $("friendSearch").addEventListener("input", renderFriends);
   function listenFriends(){
     unsubs.push(db.collection("users").onSnapshot(snap => {
-      const list = $("friendList");
-      const friends = [];
+      const people = [];
       const info = {};
       snap.forEach(doc => {
         const d = doc.data();
@@ -1300,15 +1395,38 @@ function startApp(){
           photo: d.photo || "",
           lastSeenMs: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : 0
         };
-        if (me && doc.id !== me.uid && !isBlocked(doc.id)) friends.push({ uid: doc.id, name: d.name || "বন্ধু" });
+        if (me && doc.id !== me.uid && !isBlocked(doc.id)) people.push({ uid: doc.id, name: d.name || "বন্ধু" });
       });
       userInfo = info;
-      friends.sort((a, b) => a.name.localeCompare(b.name, "bn"));
-      allFriends = friends;
+      people.sort((a, b) => a.name.localeCompare(b.name, "bn"));
+      allPeople = people;
+      allFriends = people.filter(f => acceptedUids[f.uid]);
       renderFriends();
     }, () => {
       $("friendList").innerHTML = '<div class="empty"><div class="big">😕</div>বন্ধুদের তালিকা আনা যায়নি।</div>';
     }));
+  }
+  function listenRequests(){
+    unsubs.push(db.collection("friendRequests").onSnapshot(snap => {
+      incomingReqs = [];
+      sentReqs = {};
+      acceptedUids = {};
+      snap.forEach(doc => {
+        const r = doc.data();
+        if (!me) return;
+        if (r.status === "accepted") {
+          if (r.from === me.uid) acceptedUids[r.to] = true;
+          if (r.to === me.uid) acceptedUids[r.from] = true;
+        } else if (r.status === "pending") {
+          if (r.to === me.uid && !isBlocked(r.from)) {
+            incomingReqs.push({ id: doc.id, from: r.from, fromName: r.fromName || "বন্ধু" });
+          }
+          if (r.from === me.uid) sentReqs[r.to] = doc.id;
+        }
+      });
+      allFriends = allPeople.filter(f => acceptedUids[f.uid]);
+      renderFriends();
+    }, () => {}));
   }
 
 
