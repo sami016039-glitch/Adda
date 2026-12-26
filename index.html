@@ -348,6 +348,15 @@
     background:rgba(0,0,0,.65); color:#fff; font-size:17px;
   }
   .story-view img{ max-width:100%; border-radius:14px; display:block; }
+  .pick-row{
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    padding:10px 4px; border-bottom:1px solid var(--line); color:var(--ink); font-size:16px;
+  }
+  .pick-row input{ width:22px; height:22px; accent-color:#a855f7; }
+  .group-name-input{
+    width:100%; padding:14px; border-radius:14px; border:1px solid var(--line);
+    background:var(--bg); color:var(--ink); font-size:16px; margin-bottom:12px; outline:none;
+  }
   html[data-theme="dark"] .composer, html[data-theme="dark"] .post,
   html[data-theme="dark"] .chat-item, html[data-theme="dark"] .profile-card,
   html[data-theme="dark"] .info-card, html[data-theme="dark"] .sheet{
@@ -462,6 +471,10 @@
           <button class="post-small-btn" id="postTopBtn" type="button" aria-label="পোস্ট করো">✏️</button>
         </div>
         <div class="story-row" id="storyRow"></div>
+        <div id="groupSection" class="hidden">
+          <div class="sec-title">গ্রুপ</div>
+          <div id="groupList"></div>
+        </div>
         <div class="sec-title">বন্ধুরা</div>
         <div id="friendList"><div class="spin">বন্ধুদের তালিকা লোড হচ্ছে...</div></div>
       </div>
@@ -493,6 +506,7 @@
       <button id="navChat" class="on" type="button"><span class="ic">💬</span>চ্যাট</button>
       <button id="navPosts" type="button"><span class="ic">📰</span>পোস্ট</button>
       <button id="storyBtn" type="button" aria-label="স্টোরি দাও"><span class="ic">⭕</span>স্টোরি</button>
+      <button id="newGroupBtn" type="button" aria-label="New Group"><span class="ic">👥</span>New Group</button>
       <button id="navMenu" type="button" data-menu aria-label="মেনু"><span class="ic">⋮</span>মেনু</button>
     </nav>
   </section>
@@ -699,7 +713,7 @@ function startApp(){
   function refreshLists(){
     unsubs.forEach(u => { try { u(); } catch(e){} });
     unsubs = [];
-    if (me) { listenPosts(); listenFriends(); listenStories(); }
+    if (me) { listenPosts(); listenFriends(); listenStories(); listenGroups(); }
   }
   async function setBlocked(uid, name, block){
     if (!me || !uid) return;
@@ -934,6 +948,7 @@ function startApp(){
     listenPosts();
     listenFriends();
     listenStories();
+    listenGroups();
   });
 
   /* ---------- নিচের ট্যাব ---------- */
@@ -1138,6 +1153,81 @@ function startApp(){
     }));
   }
 
+
+  /* ---------- গ্রুপ ---------- */
+  let myGroups = [];
+  function renderGroups(){
+    const sec = $("groupSection"), list = $("groupList");
+    if (!myGroups.length) { sec.classList.add("hidden"); list.innerHTML = ""; return; }
+    sec.classList.remove("hidden");
+    list.innerHTML = "";
+    myGroups.forEach(g => {
+      const btn = document.createElement("button");
+      btn.className = "chat-item";
+      btn.type = "button";
+      btn.innerHTML =
+        '<div class="avatar" style="background:' + colorFor(g.name) + '">👥</div>' +
+        '<div><div class="nm">' + esc(g.name) + '</div>' +
+        '<div class="sub">' + g.members.length + ' জন সদস্য</div></div>' +
+        '<div class="chev">›</div>';
+      btn.addEventListener("click", () => openRoom(g.id, g.name, true));
+      list.appendChild(btn);
+    });
+  }
+  function listenGroups(){
+    unsubs.push(db.collection("groups").onSnapshot(snap => {
+      const groups = [];
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (me && d.members && d.members.indexOf(me.uid) !== -1) {
+          groups.push({ id: doc.id, name: d.name || "গ্রুপ", members: d.members });
+        }
+      });
+      groups.sort((a, b) => a.name.localeCompare(b.name, "bn"));
+      myGroups = groups;
+      renderGroups();
+    }, () => {}));
+  }
+  function openNewGroup(){
+    if (!me) return;
+    if (!allFriends.length) {
+      openModal("👥 New Group", "<p>গ্রুপ বানাতে আগে বন্ধুদের ওয়েবসাইটে যোগ দিতে হবে। লিংকটা বন্ধুদের পাঠিয়ে দাও!</p>");
+      return;
+    }
+    let html = '<input class="group-name-input" id="groupName" maxlength="40" placeholder="গ্রুপের নাম লেখো">' +
+      '<div class="sec-title" style="margin:4px 0 6px">কাদের নেবে বেছে নাও</div>';
+    allFriends.forEach(f => {
+      html += '<label class="pick-row"><input type="checkbox" class="group-pick" value="' + esc(f.uid) + '">' +
+        '<span>' + esc(f.name) + '</span></label>';
+    });
+    html += '<button class="big-btn" id="groupCreate" type="button" style="margin-top:14px">গ্রুপ বানাও</button>';
+    openModal("👥 New Group", html);
+    setTimeout(() => { const t = $("groupName"); if (t) t.focus(); }, 60);
+    $("groupCreate").addEventListener("click", async () => {
+      const name = $("groupName").value.trim();
+      if (!name) { toast("আগে গ্রুপের নাম লেখো ✏️"); return; }
+      const picked = Array.prototype.slice.call(document.querySelectorAll(".group-pick:checked"))
+        .map(c => c.value);
+      if (!picked.length) { toast("অন্তত একজন বন্ধু বেছে নাও 👥"); return; }
+      const btn = $("groupCreate");
+      btn.disabled = true; btn.textContent = "বানানো হচ্ছে...";
+      try {
+        const ref = await db.collection("groups").add({
+          name: name,
+          members: [me.uid].concat(picked),
+          createdBy: me.uid,
+          ts: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        closeModal();
+        toast("গ্রুপ তৈরি হয়ে গেছে! 🎉");
+        openRoom(ref.id, name, true);
+      } catch (e) {
+        btn.disabled = false; btn.textContent = "গ্রুপ বানাও";
+        toast("গ্রুপ বানানো যায়নি। আবার চেষ্টা করো।");
+      }
+    });
+  }
+  $("newGroupBtn").addEventListener("click", openNewGroup);
 
   /* ---------- স্টোরি ---------- */
   function openStoryComposer(){
