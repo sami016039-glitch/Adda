@@ -353,6 +353,37 @@
     padding:10px 4px; border-bottom:1px solid var(--line); color:var(--ink); font-size:16px;
   }
   .pick-row input{ width:22px; height:22px; accent-color:#a855f7; }
+  .avatar{ overflow:hidden; position:relative; }
+  .avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .av-wrap{ position:relative; flex:none; }
+  .online-dot{
+    position:absolute; right:0; bottom:0; width:14px; height:14px; border-radius:50%;
+    background:#22c55e; border:2.5px solid var(--card); z-index:2;
+  }
+  .comments{ border-top:1px solid var(--line); margin-top:10px; padding-top:10px; }
+  .comment{ display:flex; gap:8px; margin-bottom:8px; align-items:flex-start; }
+  .comment .avatar{ width:32px; height:32px; font-size:14px; }
+  .comment .cb{
+    background:var(--bg); border-radius:14px; padding:7px 11px; font-size:14.5px; line-height:1.45;
+  }
+  .comment .cn{ font-weight:700; font-size:13px; }
+  .comment-row{ display:flex; gap:8px; margin-top:4px; }
+  .comment-row input{
+    flex:1; padding:10px 14px; border-radius:999px; border:1px solid var(--line);
+    background:var(--bg); color:var(--ink); font-size:14.5px; outline:none; min-width:0;
+  }
+  .comment-row button{
+    border-radius:999px; padding:0 16px; background:var(--grad); color:#fff; font-weight:700; font-size:14px;
+  }
+  .msg{ cursor:pointer; }
+  .msg .reacts{
+    display:block; margin-top:5px; font-size:15px;
+  }
+  .react-pick{ display:flex; gap:6px; justify-content:center; margin:6px 0 12px; }
+  .react-pick button{
+    font-size:30px; width:54px; height:54px; border-radius:50%; background:var(--bg);
+    border:1px solid var(--line);
+  }
   .group-name-input{
     width:100%; padding:14px; border-radius:14px; border:1px solid var(--line);
     background:var(--bg); color:var(--ink); font-size:16px; margin-bottom:12px; outline:none;
@@ -485,6 +516,8 @@
           <div class="avatar" id="profileAvatar">আ</div>
           <h2 id="profileName">—</h2>
           <div class="mail" id="profileEmail">—</div>
+          <button class="big-btn" id="profilePhotoBtn" type="button" style="margin-top:14px">🖼️ প্রোফাইল ছবি দাও</button>
+          <input type="file" id="profilePhotoInput" accept="image/*" class="hidden">
         </div>
         <div class="info-card">
           <h3>📱 ফোনে অ্যাপের মতো ইনস্টল করো</h3>
@@ -633,6 +666,25 @@ function setAvatar(el, name){
   el.textContent = firstLetter(name);
   el.style.background = colorFor(name);
 }
+let userInfo = {}; // uid -> {name, photo, lastSeenMs}
+function photoOf(uid){
+  if (me && uid === me.uid && myProfile && myProfile.photo) return myProfile.photo;
+  return (userInfo[uid] && userInfo[uid].photo) || "";
+}
+function isOnline(uid){
+  const u = userInfo[uid];
+  return !!(u && u.lastSeenMs && (Date.now() - u.lastSeenMs) < 90000);
+}
+function avatarHtml(uid, name){
+  const photo = photoOf(uid);
+  if (photo) return '<div class="avatar"><img src="' + esc(photo) + '" alt=""></div>';
+  return '<div class="avatar" style="background:' + colorFor(name) + '">' + esc(firstLetter(name)) + '</div>';
+}
+function setAvatarPhoto(el, uid, name){
+  const photo = photoOf(uid);
+  if (photo) { el.innerHTML = '<img src="' + esc(photo) + '" alt="">'; el.style.background = "transparent"; }
+  else setAvatar(el, name);
+}
 function relTime(ts){
   if (!ts) return "এখনই";
   const d = ts.toDate ? ts.toDate() : new Date(ts);
@@ -713,7 +765,7 @@ function startApp(){
   function refreshLists(){
     unsubs.forEach(u => { try { u(); } catch(e){} });
     unsubs = [];
-    if (me) { listenPosts(); listenFriends(); listenStories(); listenGroups(); }
+    if (me) { listenPosts(); listenFriends(); listenStories(); listenGroups(); listenComments(); }
   }
   async function setBlocked(uid, name, block){
     if (!me || !uid) return;
@@ -940,8 +992,9 @@ function startApp(){
     } catch (e) {
       myProfile = { name: (user.email || "বন্ধু").split("@")[0], email: user.email || "" };
     }
-    setAvatar($("composerAvatar"), myProfile.name);
-    setAvatar($("profileAvatar"), myProfile.name);
+    setAvatarPhoto($("composerAvatar"), user.uid, myProfile.name);
+    setAvatarPhoto($("profileAvatar"), user.uid, myProfile.name);
+    startPresence();
     $("profileName").textContent = myProfile.name;
     $("profileEmail").textContent = myProfile.email;
 
@@ -949,6 +1002,7 @@ function startApp(){
     listenFriends();
     listenStories();
     listenGroups();
+    listenComments();
   });
 
   /* ---------- নিচের ট্যাব ---------- */
@@ -968,14 +1022,14 @@ function startApp(){
   });
 
   /* ---------- ছবি ছোট করে নেওয়া ---------- */
-  function readPhoto(file){
+  function readPhoto(file, maxSideIn){
     return new Promise((resolve, reject) => {
       if (!file) { reject(new Error("no file")); return; }
       const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
         URL.revokeObjectURL(url);
-        let maxSide = 900, quality = 0.72, out = "";
+        let maxSide = maxSideIn || 900, quality = 0.72, out = "";
         for (let attempt = 0; attempt < 5; attempt++) {
           const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
           const canvas = document.createElement("canvas");
@@ -1010,6 +1064,37 @@ function startApp(){
     $("postPreview").classList.add("hidden");
   });
 
+  /* ---------- অনলাইন অবস্থা + প্রোফাইল ছবি ---------- */
+  let presenceTimer = null;
+  function startPresence(){
+    if (!me) return;
+    const beat = () => {
+      if (!me) return;
+      db.collection("users").doc(me.uid).update({
+        lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+      }).catch(() => {});
+    };
+    beat();
+    if (presenceTimer) clearInterval(presenceTimer);
+    presenceTimer = setInterval(beat, 30000);
+  }
+  $("profilePhotoBtn").addEventListener("click", () => $("profilePhotoInput").click());
+  $("profilePhotoInput").addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file || !me) return;
+    try {
+      const data = await readPhoto(file, 300);
+      await db.collection("users").doc(me.uid).update({ photo: data });
+      myProfile.photo = data;
+      setAvatarPhoto($("profileAvatar"), me.uid, myProfile.name);
+      setAvatarPhoto($("composerAvatar"), me.uid, myProfile.name);
+      toast("প্রোফাইল ছবি বসানো হয়েছে 🖼️");
+    } catch (err) {
+      toast("ছবি বসানো যায়নি। আবার চেষ্টা করো।");
+    }
+  });
+
   /* ---------- ফিড / পোস্ট ---------- */
   const postText = $("postText");
   postText.addEventListener("input", () => {
@@ -1039,18 +1124,47 @@ function startApp(){
     btn.disabled = false;
   });
 
+  let lastPosts = null;
+  let commentsByPost = {};
+  function listenComments(){
+    unsubs.push(db.collection("comments").onSnapshot(snap => {
+      const by = {};
+      snap.forEach(doc => {
+        const c = doc.data();
+        if (me && c.authorId !== me.uid && isBlocked(c.authorId)) return;
+        if (!by[c.postId]) by[c.postId] = [];
+        by[c.postId].push(c);
+      });
+      Object.keys(by).forEach(k => by[k].sort((a, b) => {
+        const ta = a.ts && a.ts.toMillis ? a.ts.toMillis() : Date.now();
+        const tb = b.ts && b.ts.toMillis ? b.ts.toMillis() : Date.now();
+        return ta - tb;
+      }));
+      commentsByPost = by;
+      if (lastPosts) renderPosts();
+    }, () => {}));
+  }
   function listenPosts(){
     const q = db.collection("posts").orderBy("ts", "desc").limit(50);
     unsubs.push(q.onSnapshot(snap => {
+      lastPosts = [];
+      snap.forEach(doc => lastPosts.push({ id: doc.id, data: doc.data() }));
+      renderPosts();
+    }, () => {
+      $("postList").innerHTML = '<div class="empty"><div class="big">😕</div>পোস্ট আনা যায়নি।<br>ইন্টারনেট সংযোগ দেখো।</div>';
+    }));
+  }
+  function renderPosts(){
       const list = $("postList");
-      if (snap.empty) {
+      if (!lastPosts || !lastPosts.length) {
         list.innerHTML = '<div class="empty"><div class="big">🌱</div>এখনো কোনো পোস্ট নেই।<br>প্রথম পোস্টটা তুমিই করো!</div>';
         return;
       }
       let html = "";
       let shown = 0;
-      snap.forEach(doc => {
-        const p = doc.data();
+      lastPosts.forEach(item => {
+        const doc = { id: item.id };
+        const p = item.data;
         if (me && p.authorId !== me.uid && isBlocked(p.authorId)) return;
         shown++;
         const likes = Array.isArray(p.likes) ? p.likes : [];
@@ -1058,7 +1172,7 @@ function startApp(){
         html +=
           '<article class="post">' +
             '<div class="who">' +
-              '<div class="avatar" style="background:' + colorFor(p.authorName) + '">' + esc(firstLetter(p.authorName)) + '</div>' +
+              avatarHtml(p.authorId, p.authorName) +
               '<div><div class="nm">' + esc(p.authorName) + '</div>' +
               '<div class="tm">' + esc(relTime(p.ts)) + '</div></div>' +
               (me && p.authorId !== me.uid
@@ -1071,6 +1185,18 @@ function startApp(){
               '<button class="like-btn' + (liked ? " liked" : "") + '" data-like="' + doc.id + '" type="button">' +
                 (liked ? "❤️" : "🤍") + " " + bnNum(likes.length) +
               '</button>' +
+              '<span style="align-self:center;color:var(--muted);font-size:14px">💬 ' +
+                bnNum((commentsByPost[doc.id] || []).length) + '</span>' +
+            '</div>' +
+            '<div class="comments">' +
+              (commentsByPost[doc.id] || []).map(c =>
+                '<div class="comment">' + avatarHtml(c.authorId, c.authorName) +
+                '<div class="cb"><span class="cn">' + esc(c.authorName) + '</span><br>' + esc(c.text) + '</div></div>'
+              ).join("") +
+              '<div class="comment-row">' +
+                '<input type="text" maxlength="500" placeholder="কমেন্ট লেখো..." data-comment-input="' + doc.id + '">' +
+                '<button type="button" data-comment-send="' + doc.id + '">পাঠাও</button>' +
+              '</div>' +
             '</div>' +
           '</article>';
       });
@@ -1085,9 +1211,32 @@ function startApp(){
       list.querySelectorAll("[data-block]").forEach(btn => {
         btn.addEventListener("click", () => confirmBlock(btn.getAttribute("data-block"), btn.getAttribute("data-name")));
       });
-    }, () => {
-      $("postList").innerHTML = '<div class="empty"><div class="big">😕</div>পোস্ট আনা যায়নি।<br>ইন্টারনেট সংযোগ দেখো।</div>';
-    }));
+      list.querySelectorAll("[data-comment-send]").forEach(btn => {
+        btn.addEventListener("click", () => sendComment(btn.getAttribute("data-comment-send")));
+      });
+      list.querySelectorAll("[data-comment-input]").forEach(inp => {
+        inp.addEventListener("keydown", e => {
+          if (e.key === "Enter") { e.preventDefault(); sendComment(inp.getAttribute("data-comment-input")); }
+        });
+      });
+  }
+  async function sendComment(postId){
+    if (!me) return;
+    const inp = document.querySelector('[data-comment-input="' + postId + '"]');
+    const text = inp ? inp.value.trim() : "";
+    if (!text) return;
+    if (inp) inp.value = "";
+    try {
+      await db.collection("comments").add({
+        postId: postId,
+        text: text,
+        authorId: me.uid,
+        authorName: myProfile.name,
+        ts: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (e) {
+      toast("কমেন্ট পাঠানো যায়নি। আবার চেষ্টা করো।");
+    }
   }
 
   async function toggleLike(postId){
@@ -1126,9 +1275,10 @@ function startApp(){
       btn.className = "chat-item";
       btn.type = "button";
       btn.innerHTML =
-        '<div class="avatar" style="background:' + colorFor(f.name) + '">' + esc(firstLetter(f.name)) + '</div>' +
+        '<div class="av-wrap">' + avatarHtml(f.uid, f.name) +
+        (isOnline(f.uid) ? '<span class="online-dot"></span>' : '') + '</div>' +
         '<div><div class="nm">' + esc(f.name) + '</div>' +
-        '<div class="sub">চ্যাট করতে চাপ দাও</div></div>' +
+        '<div class="sub">' + (isOnline(f.uid) ? "🟢 অনলাইনে আছে" : "চ্যাট করতে চাপ দাও") + '</div></div>' +
         '<div class="chev">›</div>';
       btn.addEventListener("click", () => {
         const roomId = [me.uid, f.uid].sort().join("_");
@@ -1142,9 +1292,17 @@ function startApp(){
     unsubs.push(db.collection("users").onSnapshot(snap => {
       const list = $("friendList");
       const friends = [];
+      const info = {};
       snap.forEach(doc => {
-        if (me && doc.id !== me.uid && !isBlocked(doc.id)) friends.push({ uid: doc.id, name: doc.data().name || "বন্ধু" });
+        const d = doc.data();
+        info[doc.id] = {
+          name: d.name || "বন্ধু",
+          photo: d.photo || "",
+          lastSeenMs: d.lastSeen && d.lastSeen.toMillis ? d.lastSeen.toMillis() : 0
+        };
+        if (me && doc.id !== me.uid && !isBlocked(doc.id)) friends.push({ uid: doc.id, name: d.name || "বন্ধু" });
       });
+      userInfo = info;
       friends.sort((a, b) => a.name.localeCompare(b.name, "bn"));
       allFriends = friends;
       renderFriends();
@@ -1296,7 +1454,7 @@ function startApp(){
       Object.keys(byAuthor).forEach(uid => {
         const st = byAuthor[uid];
         html += '<button class="story-item" type="button" data-story="' + esc(uid) + '">' +
-          '<div class="story-ring"><div class="avatar" style="background:' + colorFor(st.authorName) + '">' + esc(firstLetter(st.authorName)) + '</div></div>' +
+          '<div class="story-ring">' + avatarHtml(st.authorId, st.authorName) + '</div>' +
           '<div class="sn">' + esc(st.authorName) + '</div></button>';
       });
       row.innerHTML = html;
@@ -1321,10 +1479,11 @@ function startApp(){
   function openRoom(roomId, name, isGroup, peerUid){
     currentRoom = { id: roomId, name: name, group: isGroup, peerUid: peerUid || null };
     $("roomName").textContent = name;
-    $("roomSub").textContent = isGroup ? "সব বন্ধু এখানে আছে" : "ব্যক্তিগত চ্যাট";
+    $("roomSub").textContent = isGroup ? "সব বন্ধু এখানে আছে"
+      : (peerUid && isOnline(peerUid) ? "🟢 অনলাইনে আছে" : "ব্যক্তিগত চ্যাট");
     const av = $("roomAvatar");
     if (isGroup) { av.textContent = "👥"; av.style.background = "rgba(255,255,255,.25)"; }
-    else setAvatar(av, name);
+    else setAvatarPhoto(av, peerUid, name);
     $("appScreen").classList.add("hidden");
     $("roomView").classList.remove("hidden");
     $("msgList").innerHTML = '<div class="spin">মেসেজ লোড হচ্ছে...</div>';
@@ -1338,6 +1497,7 @@ function startApp(){
         snap.forEach(doc => {
           const m = doc.data();
           if (me && m.from !== me.uid && isBlocked(m.from)) return;
+          m._id = doc.id;
           msgs.push(m);
         });
         msgs.sort((a, b) => {
@@ -1361,16 +1521,53 @@ function startApp(){
     let html = "";
     msgs.forEach(m => {
       const mine = me && m.from === me.uid;
-      html += '<div class="msg ' + (mine ? "me" : "them") + '">';
+      html += '<div class="msg ' + (mine ? "me" : "them") + '" data-msg="' + esc(m._id) + '">';
       if (!mine && currentRoom && currentRoom.group) {
         html += '<span class="from">' + esc(m.fromName) + '</span>';
       }
       if (m.image) html += '<img class="photo" src="' + esc(m.image) + '" alt="">';
       html += esc(m.text);
+      const reacts = m.reactions ? Object.keys(m.reactions).map(k => m.reactions[k]).join(" ") : "";
+      if (reacts) html += '<span class="reacts">' + esc(reacts) + '</span>';
       html += '<span class="when">' + esc(clockTime(m.ts)) + '</span></div>';
     });
     list.innerHTML = html;
     list.scrollTop = list.scrollHeight;
+    list.querySelectorAll("[data-msg]").forEach(el => {
+      el.addEventListener("click", () => {
+        const m = msgs.find(x => x._id === el.getAttribute("data-msg"));
+        if (m) openMsgMenu(m);
+      });
+    });
+  }
+  function openMsgMenu(m){
+    const mine = me && m.from === me.uid;
+    const emojis = ["❤️", "😂", "😮", "😢", "👍"];
+    let html = '<div class="react-pick">' +
+      emojis.map(e => '<button type="button" data-react="' + e + '">' + e + '</button>').join("") +
+      '</div>';
+    if (mine) html += '<button class="big-btn" id="msgDelete" type="button" style="background:#dc2626">🗑️ মেসেজ মুছে ফেলো</button>';
+    openModal("মেসেজ অপশন", html);
+    document.querySelectorAll("[data-react]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        const emoji = btn.getAttribute("data-react");
+        closeModal();
+        try {
+          const reactions = Object.assign({}, m.reactions || {});
+          if (reactions[me.uid] === emoji) delete reactions[me.uid];
+          else reactions[me.uid] = emoji;
+          await db.collection("messages").doc(m._id).update({ reactions: reactions });
+        } catch (e) { toast("রিঅ্যাকশন দেওয়া যায়নি।"); }
+      });
+    });
+    const del = $("msgDelete");
+    if (del) del.addEventListener("click", async () => {
+      closeModal();
+      try {
+        await db.collection("messages").doc(m._id).delete();
+        toast("মেসেজ মুছে ফেলা হয়েছে 🗑️");
+      } catch (e) { toast("মেসেজ মোছা যায়নি।"); }
+    });
   }
 
   function closeRoom(){
